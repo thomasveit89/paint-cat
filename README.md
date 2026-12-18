@@ -7,7 +7,9 @@ Paint 75% of the wall to clear it. Boss walls at levels 5 and 10.
 All artwork made with Grok Imagine; sounds and music are synthesized in the browser.
 
 ## Play
-Arrows (or WASD) to steer · F fullscreen · M mute · P pause
+Arrows (or WASD) to steer · F fullscreen · M mute · P pause (Q quits)
+
+Press **L** on the title screen to choose a wall. Walls unlock as you reach them.
 
 ## Develop
 ```sh

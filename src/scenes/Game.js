@@ -8,6 +8,7 @@ import { Player } from '../player.js';
 import { FieldVillain, BorderSpider, KINDS } from '../villains.js';
 import { Boss } from '../boss.js';
 import { audio } from '../audio.js';
+import { progress } from '../progress.js';
 
 const txt = (size, color = '#fff4e0', stroke = '#3b2a20', weight = '700') => ({
   fontFamily: FONT, fontStyle: weight, fontSize: size, color, stroke, strokeThickness: Math.max(4, size / 7),
@@ -20,6 +21,7 @@ export class Game extends Phaser.Scene {
     this.level = data.level || 1;
     this.score = data.score || 0;
     this.lives = data.lives ?? LIVES;
+    progress.reach(Math.min(this.level, LEVEL_COUNT));
   }
 
   create() {
@@ -283,6 +285,12 @@ export class Game extends Phaser.Scene {
     kb.on('keydown-M', () => { const m = audio.toggleMute(); this.toast(m ? 'Sound off' : 'Sound on'); });
     const pause = () => { if (this.state === 'play') this.togglePause(); };
     kb.on('keydown-P', pause);
+    kb.on('keydown-Q', () => {
+      if (!this.paused) return;
+      this.tweens.resumeAll();
+      this.state = 'leaving';
+      this.scene.start('Title');
+    });
     kb.on('keydown-ESC', pause);
     kb.on('keydown-SPACE', () => this.onSpace());
     kb.on('keydown-ENTER', () => this.onSpace());
@@ -350,7 +358,7 @@ export class Game extends Phaser.Scene {
       this.pauseLayer = [
         this.add.rectangle(W / 2, H / 2, W, H, 0x1c1411, 0.6).setDepth(100),
         this.add.text(W / 2, H / 2 - 30, 'Paused', txt(110)).setOrigin(0.5).setDepth(101),
-        this.add.text(W / 2, H / 2 + 70, 'P to continue', txt(40)).setOrigin(0.5).setDepth(101),
+        this.add.text(W / 2, H / 2 + 70, 'P to continue   ·   Q to quit', txt(40)).setOrigin(0.5).setDepth(101),
       ];
       this.tweens.pauseAll();
     } else {
@@ -690,6 +698,8 @@ export class Game extends Phaser.Scene {
     if (this.state !== 'play') return;
     this.state = 'clear';
     this.markerG.clear();
+    progress.clear(((this.level - 1) % LEVEL_COUNT) + 1);
+    progress.reach(Math.min(this.level + 1, LEVEL_COUNT));
     audio.stopMusic();
     audio.play('levelclear');
     const pct = this.field.percent;

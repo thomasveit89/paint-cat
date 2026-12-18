@@ -39,7 +39,7 @@ export class Title extends Phaser.Scene {
     }).setOrigin(0.5);
     this.tweens.add({ targets: press, scale: 1.08, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
 
-    this.add.text(W / 2, H - 70, '←↑↓→ move   ·   F fullscreen   ·   M mute   ·   P pause', {
+    this.add.text(W / 2, H - 70, 'L choose a wall   ·   ←↑↓→ move   ·   F fullscreen   ·   M mute   ·   P pause', {
       fontFamily: FONT, fontStyle: '500', fontSize: 32, color: '#fff4e0', stroke: '#3b2a20', strokeThickness: 8,
     }).setOrigin(0.5);
 
@@ -58,6 +58,8 @@ export class Title extends Phaser.Scene {
       this.time.delayedCall(320, () => this.scene.start('Game', { level: 1, score: 0, lives: 3 }));
     };
     this.input.keyboard.once('keydown-SPACE', start);
+    this.input.keyboard.once('keydown-L', () => { audio.init(); audio.play('blip'); this.scene.start('LevelSelect'); });
+    this.events.once('shutdown', () => this.input.keyboard.removeAllListeners());
     this.input.keyboard.once('keydown-ENTER', start);
     this.input.once('pointerdown', start);
   }
