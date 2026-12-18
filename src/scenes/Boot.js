@@ -8,6 +8,7 @@ export class Boot extends Phaser.Scene {
   preload() {
     this.add.text(W / 2, H / 2, 'Mixing paint…', { fontFamily: FONT, fontSize: 48, color: '#fff4e0' }).setOrigin(0.5);
     this.load.json('manifest', 'assets/manifest.json');
+    this.load.image('appicon', 'icons/icon-192.png');
   }
 
   create() {

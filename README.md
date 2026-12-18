@@ -35,6 +35,9 @@ you lose a life (3 to start).
 
 Phones play in landscape. Progress and best score are saved in your browser.
 
+On a phone, the title screen offers **Get the app**: on Android it opens the browser's install prompt,
+on iPhone/iPad it shows how to use Share → "Add to Home Screen". It pops up by itself once, on the first visit.
+
 ## Made with
 
 - **Artwork:** every sprite, painting and the app icon were generated with **Grok Imagine**, in one consistent cartoon style
@@ -51,6 +54,7 @@ npm run build      # static site in dist/
 
 Handy while testing:
 - add `?touch` to the URL to see the phone/tablet layout on a desktop
+- add `?touch&ios` to preview the iPhone "Add to Home Screen" popup
 - type `CATNIP` on the level select screen to unlock all walls
 
 ### Project layout

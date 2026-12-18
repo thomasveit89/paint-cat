@@ -3,6 +3,7 @@ import { W, H, FONT, COLORS } from '../config.js';
 import { audio } from '../audio.js';
 import { keyHints } from '../ui.js';
 import { IS_TOUCH, button } from '../touch.js';
+import { canOfferInstall, shouldAutoShow, installPopup } from '../install.js';
 
 export class Title extends Phaser.Scene {
   constructor() { super('Title'); }
@@ -42,6 +43,10 @@ export class Title extends Phaser.Scene {
       const play = button(this, W / 2 - 230, H - 150, '▶  Play', () => start(), { w: 400, h: 120, size: 56 });
       button(this, W / 2 + 230, H - 150, 'Choose a wall', levels, { w: 400, h: 120, size: 44, color: COLORS.coral });
       this.tweens.add({ targets: play, scale: 1.05, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      if (canOfferInstall()) {
+        button(this, 210, 70, 'Get the app', () => { audio.play('blip'); installPopup(this); }, { w: 340, h: 84, size: 36, color: COLORS.mustard });
+        if (shouldAutoShow()) this.time.delayedCall(900, () => installPopup(this));
+      }
       this.add.text(W / 2, H - 50, 'Swipe anywhere to steer the cat', {
         fontFamily: FONT, fontStyle: '500', fontSize: 34, color: '#fff4e0', backgroundColor: '#1c1411d0', padding: { x: 26, y: 10 },
       }).setOrigin(0.5);
