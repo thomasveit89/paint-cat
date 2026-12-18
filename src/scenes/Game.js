@@ -730,7 +730,7 @@ export class Game extends Phaser.Scene {
     // milestone messages
     let milestone = null;
     if (this.level % LEVEL_COUNT === 0) milestone = 'You beat both bosses! The pests are back… and faster.';
-    else if (this.level % PAINTING_NAMES.length === 0) milestone = 'All 10 paintings done! Round two: trickier pests ahead.';
+    else if (this.level % 10 === 0) milestone = 'Halfway there! Ten more walls, trickier pests ahead.';
     this.time.delayedCall(boss ? 2000 : 900, () => {
       const panel = this.add.graphics().setDepth(99);
       panel.fillStyle(0x1c1411, 0.75).fillRoundedRect(W / 2 - 480, 150, 960, 330, 30);

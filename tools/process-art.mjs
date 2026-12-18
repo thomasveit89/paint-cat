@@ -19,7 +19,7 @@ const SPRITES = {
   vacuum2: 208, crab1: 192, crab2: 192, bee1: 176, bee2: 176,
   boss_vacuum: 400, boss_vacuum_angry: 400, boss_rat: 400, boss_rat_jump: 400, dustbunny: 128,
 };
-const WIDE = ['paint1', 'paint2', 'paint3', 'paint4', 'paint5', 'paint6', 'paint7', 'paint8', 'paint9', 'paint10', 'wall', 'title'];
+const WIDE = [...Array.from({ length: 20 }, (_, i) => 'paint' + (i + 1)), 'wall', 'title'];
 
 async function keySprite(file) {
   const { data, info } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true });

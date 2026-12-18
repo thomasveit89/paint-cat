@@ -60,3 +60,16 @@ Use image_edit from the existing sprite so the character stays identical; only t
 ## Batch 7 – extra life power-up
 34. heart.png – shiny red cartoon heart with a small white cat paw print on it, little gloss highlight. White bg, 1:1,
     same outline style as fish.png / clock.png / yarn.png (it's a power-up icon that gives an extra life).
+
+## Batch 8 – paintings for levels 11–20 (16:9, full bleed, NO frame, NO text, same style as paint1–10)
+35. paint11.png – Paris café: rooftops and the Eiffel Tower, a café terrace, a cat with a croissant.
+36. paint12.png – hot-air balloons drifting over rolling green hills, a cat waving from a basket.
+37. paint13.png – cute haunted castle (friendly, not scary): smiling ghosts, pumpkins, a cat witch on a broom, purple night.
+38. paint14.png – desert oasis: palm trees, a pond, camels, a cat in a turban resting in the shade.
+39. paint15.png – underwater shipwreck: treasure chest, a friendly octopus, a cat in a diving helmet.
+40. paint16.png – mountain lake: wooden cabin, campfire, pine trees, a cat fishing from a dock.
+41. paint17.png – circus: big striped tent, balloons, an acrobat cat on a trapeze.
+42. paint18.png – northern lights over a snowy forest, a polar bear, a cat in a cozy parka.
+43. paint19.png – futuristic city: neon lights, flying cars, a small robot cat.
+44. paint20.png – grand royal throne room for the final boss: banners, golden pillars, a throne made of CHEESE
+    (no rat on it – the Rat King sprite is the boss). Dramatic, warm lighting.

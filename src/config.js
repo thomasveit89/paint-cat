@@ -38,6 +38,16 @@ export const PAINTING_NAMES = [
   'Jungle Falls',
   'Candy Land',
   'Sunset Beach',
+  'Café de Paris',
+  'Balloon Hills',
+  'Haunted Castle',
+  'Desert Oasis',
+  'Sunken Treasure',
+  'Mountain Lake',
+  'Big Top',
+  'Northern Lights',
+  'Neon City',
+  'The Cheese Throne',
 ];
 
 // Villains per level: a gentle ramp. One new thing at a time, each new villain type first appears
