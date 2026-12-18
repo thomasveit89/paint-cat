@@ -11,6 +11,10 @@ Arrows (or WASD) to steer · F fullscreen · M mute · P pause (Q quits)
 
 Press **L** on the title screen to choose a wall. Walls unlock as you reach them.
 
+**Phones & tablets:** swipe anywhere to steer (one finger can draw an "L"), tap the buttons for menus,
+⏸ in the top bar pauses. Play in landscape. For full screen, use "Add to Home Screen" — it installs like an app.
+Add `?touch` to the URL to try the touch layout on a desktop.
+
 ## Develop
 ```sh
 npm install

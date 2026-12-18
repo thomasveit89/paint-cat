@@ -9,6 +9,7 @@ import { FieldVillain, BorderSpider, KINDS } from '../villains.js';
 import { Boss } from '../boss.js';
 import { audio } from '../audio.js';
 import { progress } from '../progress.js';
+import { IS_TOUCH, enableSwipe, button } from '../touch.js';
 
 const txt = (size, color = '#fff4e0', stroke = '#3b2a20', weight = '700') => ({
   fontFamily: FONT, fontStyle: weight, fontSize: size, color, stroke, strokeThickness: Math.max(4, size / 7),
@@ -50,7 +51,7 @@ export class Game extends Phaser.Scene {
 
     this.player = new Player(this.field, Math.floor(COLS / 2), ROWS - 1);
     this.cat = this.add.image(0, 0, 'cat_walk1').setDepth(55);
-    this.catScale = 105 / this.cat.height;
+    this.catScale = (IS_TOUCH ? 120 : 105) / this.cat.height;
     this.hop = 0;
     this.markerG = this.add.graphics().setDepth(56);
     this.dripT = 0;
@@ -237,7 +238,16 @@ export class Game extends Phaser.Scene {
     this.barX = 760; this.barW = 520;
     this.progressG = this.add.graphics().setDepth(d + 1);
     this.pctText = this.add.text(this.barX + this.barW / 2, 55, '', txt(30)).setOrigin(0.5).setDepth(d + 2);
-    this.scoreText = this.add.text(W - 60, 55, '', txt(48, '#ffe27a')).setOrigin(1, 0.5).setDepth(d + 1);
+    this.scoreText = this.add.text(W - 130, 55, '', txt(48, '#ffe27a')).setOrigin(1, 0.5).setDepth(d + 1);
+    // pause button (handy on touch screens, clickable on desktop too)
+    const pb = this.add.container(W - 70, 55).setDepth(d + 1);
+    const pg = this.add.graphics();
+    pg.fillStyle(COLORS.ink).fillCircle(0, 0, 32);
+    pg.fillStyle(0x5a4234).fillCircle(0, 0, 27);
+    pg.fillStyle(0xfff4e0).fillRoundedRect(-11, -13, 8, 26, 3).fillRoundedRect(3, -13, 8, 26, 3);
+    pb.add(pg);
+    pb.setSize(72, 72).setInteractive({ useHandCursor: true });
+    pb.on('pointerup', () => { if (this.state === 'play' && !this.paused) this.togglePause(); });
     // active power-ups
     this.puIcons = {
       fish: this.add.image(this.barX + this.barW + 60, 55, 'fish').setDepth(d + 1),
@@ -285,12 +295,9 @@ export class Game extends Phaser.Scene {
     kb.on('keydown-M', () => { const m = audio.toggleMute(); this.toast(m ? 'Sound off' : 'Sound on'); });
     const pause = () => { if (this.state === 'play') this.togglePause(); };
     kb.on('keydown-P', pause);
-    kb.on('keydown-Q', () => {
-      if (!this.paused) return;
-      this.tweens.resumeAll();
-      this.state = 'leaving';
-      this.scene.start('Title');
-    });
+    kb.on('keydown-Q', () => { if (this.paused) this.quit(); });
+    // touch: swipe to steer, tap to continue after a win / game over
+    enableSwipe(this, (dir) => { if (this.state === 'play' && !this.paused) this.player.press(dir); }, { onTap: () => this.onSpace() });
     kb.on('keydown-ESC', pause);
     kb.on('keydown-SPACE', () => this.onSpace());
     kb.on('keydown-ENTER', () => this.onSpace());
@@ -351,6 +358,12 @@ export class Game extends Phaser.Scene {
     this.time.delayedCall(900, tick);
   }
 
+  quit() {
+    this.tweens.resumeAll();
+    this.state = 'leaving';
+    this.scene.start('Title');
+  }
+
   togglePause() {
     this.paused = !this.paused;
     if (this.paused) {
@@ -358,8 +371,10 @@ export class Game extends Phaser.Scene {
       this.pauseLayer = [
         this.add.rectangle(W / 2, H / 2, W, H, 0x1c1411, 0.6).setDepth(100),
         this.add.text(W / 2, H / 2 - 30, 'Paused', txt(110)).setOrigin(0.5).setDepth(101),
-        this.add.text(W / 2, H / 2 + 70, 'P to continue   ·   Q to quit', txt(40)).setOrigin(0.5).setDepth(101),
+        button(this, W / 2 - 200, H / 2 + 110, '▶  Continue', () => { if (this.paused) this.togglePause(); }, { w: 340, h: 100, size: 44, depth: 102 }),
+        button(this, W / 2 + 200, H / 2 + 110, 'Quit', () => this.quit(), { w: 340, h: 100, size: 44, color: COLORS.coral, depth: 102 }),
       ];
+      if (!IS_TOUCH) this.pauseLayer.push(this.add.text(W / 2, H / 2 + 220, 'P to continue   ·   Q to quit', txt(34)).setOrigin(0.5).setDepth(101));
       this.tweens.pauseAll();
     } else {
       this.pauseLayer.forEach((o) => o.destroy());
@@ -459,7 +474,7 @@ export class Game extends Phaser.Scene {
     if (this.state !== 'play' && this.state !== 'intro') return;
     const p = this.player;
     const x = p.px, y = p.py, t = this.elapsed;
-    const pulse = 1 + Math.sin(t * 8) * 0.12;
+    const pulse = (1 + Math.sin(t * 8) * 0.12) * (IS_TOUCH ? 1.3 : 1);
     g.fillStyle(0x000000, 0.18).fillEllipse(x + 2, y + 4, 30 * pulse, 18 * pulse);
     g.fillStyle(COLORS.ink).fillCircle(x, y, 12 * pulse);
     g.fillStyle(p.mode === 'drawing' ? 0x4fe0d6 : COLORS.teal).fillCircle(x, y, 8.5 * pulse);
@@ -500,8 +515,9 @@ export class Game extends Phaser.Scene {
       g.strokePath();
       for (const q of pts) g.fillStyle(col, a).fillCircle(q.x, q.y, w / 2);
     };
-    line(16, COLORS.ink);
-    line(10, COLORS.teal);
+    const k = IS_TOUCH ? 1.4 : 1;
+    line(16 * k, COLORS.ink);
+    line(10 * k, COLORS.teal);
     g.lineStyle(3, 0x9ff3ec, 0.8); g.beginPath(); g.moveTo(pts[0].x - 2, pts[0].y - 2);
     for (let i = 1; i < pts.length; i++) g.lineTo(pts[i].x - 2, pts[i].y - 2);
     g.strokePath();
@@ -748,7 +764,7 @@ export class Game extends Phaser.Scene {
       const items = [
         this.add.text(W / 2, 220, boss ? `${boss.name} defeated!` : 'Wall painted!', txt(boss ? 80 : 96, '#ffe27a')).setOrigin(0.5).setDepth(100),
         this.add.text(W / 2, 315, milestone || `Painted ${Math.floor(pct * 100)}% of the wall`, txt(36)).setOrigin(0.5).setDepth(100),
-        this.add.text(W / 2, 420, 'SPACE for the next wall', txt(48, '#7ee0d8')).setOrigin(0.5).setDepth(100),
+        this.add.text(W / 2, 420, IS_TOUCH ? 'Tap for the next wall' : 'SPACE for the next wall', txt(48, '#7ee0d8')).setOrigin(0.5).setDepth(100),
       ];
       items.forEach((t, i) => { t.setScale(0); this.tweens.add({ targets: t, scale: 1, delay: i * 150, duration: 350, ease: 'Back.easeOut' }); });
       this.tweens.add({ targets: items[2], alpha: 0.4, duration: 600, yoyo: true, repeat: -1, delay: 600 });
@@ -798,7 +814,7 @@ export class Game extends Phaser.Scene {
     const items = [
       this.add.text(W / 2, 230, 'Game Over', txt(130, '#ff7a6b')).setOrigin(0.5).setDepth(100),
       this.add.text(W / 2, 350, `Score ${this.score.toLocaleString()}${isBest ? '  ·  NEW BEST!' : `  ·  Best ${best.toLocaleString()}`}`, txt(48, '#ffe27a')).setOrigin(0.5).setDepth(100),
-      this.add.text(W / 2, H - 140, 'SPACE to try again', txt(52, '#7ee0d8')).setOrigin(0.5).setDepth(100),
+      this.add.text(W / 2, H - 140, IS_TOUCH ? 'Tap to try again' : 'SPACE to try again', txt(52, '#7ee0d8')).setOrigin(0.5).setDepth(100),
     ];
     items.forEach((t, i) => { t.setScale(0); this.tweens.add({ targets: t, scale: 1, delay: 300 + i * 200, duration: 400, ease: 'Back.easeOut' }); });
     this.time.delayedCall(1200, () => { this.state = 'overReady'; });

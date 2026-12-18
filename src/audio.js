@@ -239,3 +239,8 @@ class Audio {
 }
 
 export const audio = new Audio();
+
+// iOS only lets audio start inside a touch: resume the context on every touch end.
+if (typeof document !== 'undefined') {
+  document.addEventListener('touchend', () => { if (audio.ctx && audio.ctx.state !== 'running') audio.ctx.resume(); }, { passive: true });
+}

@@ -118,6 +118,15 @@ for (const [name, src] of Object.entries(rawPath)) {
     console.error('failed', name, e.message);
   }
 }
+// app icons for "Add to Home Screen" / favicon
+if (rawPath.icon) {
+  fs.mkdirSync('public/icons', { recursive: true });
+  for (const [name, size] of [['icon-512', 512], ['icon-192', 192], ['apple-touch-icon', 180], ['favicon', 64]]) {
+    await sharp(rawPath.icon).resize(size, size, { fit: 'cover' }).png().toFile(`public/icons/${name}.png`);
+  }
+  console.log('icons  ', 'public/icons');
+}
+
 // record what exists so the game can load only available assets
 const have = fs.readdirSync(OUT).filter((f) => /\.(png|jpg)$/.test(f));
 fs.writeFileSync(path.join(OUT, 'manifest.json'), JSON.stringify(have, null, 1));

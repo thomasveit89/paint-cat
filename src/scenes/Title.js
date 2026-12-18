@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { W, H, FONT, COLORS } from '../config.js';
 import { audio } from '../audio.js';
 import { keyHints } from '../ui.js';
+import { IS_TOUCH, button } from '../touch.js';
 
 export class Title extends Phaser.Scene {
   constructor() { super('Title'); }
@@ -35,18 +36,30 @@ export class Title extends Phaser.Scene {
       fontFamily: FONT, fontStyle: '500', fontSize: 44, color: '#3b2a20', backgroundColor: '#fff4e0cc', padding: { x: 24, y: 8 },
     }).setOrigin(0.5);
 
-    const press = this.add.text(W / 2, H - 150, 'Press SPACE to start', {
-      fontFamily: FONT, fontStyle: '700', fontSize: 64, color: '#ffffff', stroke: '#3b2a20', strokeThickness: 12,
-    }).setOrigin(0.5);
-    this.tweens.add({ targets: press, scale: 1.08, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    const levels = () => { audio.init(); audio.play('blip'); this.scene.start('LevelSelect'); };
+    if (IS_TOUCH) {
+      // phones / tablets: big buttons instead of key hints
+      const play = button(this, W / 2 - 230, H - 150, '▶  Play', () => start(), { w: 400, h: 120, size: 56 });
+      button(this, W / 2 + 230, H - 150, 'Choose a wall', levels, { w: 400, h: 120, size: 44, color: COLORS.coral });
+      this.tweens.add({ targets: play, scale: 1.05, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      this.add.text(W / 2, H - 50, 'Swipe anywhere to steer the cat', {
+        fontFamily: FONT, fontStyle: '500', fontSize: 34, color: '#fff4e0', backgroundColor: '#1c1411d0', padding: { x: 26, y: 10 },
+      }).setOrigin(0.5);
+    } else {
+      const press = this.add.text(W / 2, H - 150, 'Press SPACE to start', {
+        fontFamily: FONT, fontStyle: '700', fontSize: 64, color: '#ffffff', stroke: '#3b2a20', strokeThickness: 12,
+      }).setOrigin(0.5);
+      this.tweens.add({ targets: press, scale: 1.08, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      press.setInteractive({ useHandCursor: true }).on('pointerup', () => start());
 
-    keyHints(this, W / 2, H - 62, [
-      [['L'], 'choose a wall'],
-      [['←', '↑', '↓', '→'], 'move'],
-      [['F'], 'fullscreen'],
-      [['M'], 'mute'],
-      [['P'], 'pause'],
-    ], { size: 28 });
+      keyHints(this, W / 2, H - 62, [
+        [['L'], 'choose a wall'],
+        [['←', '↑', '↓', '→'], 'move'],
+        [['F'], 'fullscreen'],
+        [['M'], 'mute'],
+        [['P'], 'pause'],
+      ], { size: 28 });
+    }
 
     const best = Number(localStorage.getItem('paintcat.best') || 0);
     if (best) this.add.text(W - 40, 30, `Best: ${best.toLocaleString()}`, {
@@ -55,7 +68,10 @@ export class Title extends Phaser.Scene {
 
     this.input.keyboard.on('keydown-F', () => this.scale.toggleFullscreen());
     this.input.keyboard.on('keydown-M', () => audio.toggleMute());
+    let started = false;
     const start = () => {
+      if (started) return;
+      started = true;
       audio.init();
       audio.play('go');
       if (!this.scale.isFullscreen) this.scale.startFullscreen();
@@ -63,9 +79,8 @@ export class Title extends Phaser.Scene {
       this.time.delayedCall(320, () => this.scene.start('Game', { level: 1, score: 0, lives: 3 }));
     };
     this.input.keyboard.once('keydown-SPACE', start);
-    this.input.keyboard.once('keydown-L', () => { audio.init(); audio.play('blip'); this.scene.start('LevelSelect'); });
+    this.input.keyboard.once('keydown-L', levels);
     this.events.once('shutdown', () => this.input.keyboard.removeAllListeners());
     this.input.keyboard.once('keydown-ENTER', start);
-    this.input.once('pointerdown', start);
   }
 }

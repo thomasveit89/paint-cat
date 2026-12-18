@@ -73,3 +73,8 @@ Use image_edit from the existing sprite so the character stays identical; only t
 43. paint19.png – futuristic city: neon lights, flying cars, a small robot cat.
 44. paint20.png – grand royal throne room for the final boss: banners, golden pillars, a throne made of CHEESE
     (no rat on it – the Rat King sprite is the boss). Dramatic, warm lighting.
+
+## Batch 9 – app icon (for "Add to Home Screen")
+45. icon.png – square 1:1 app icon, FULL BLEED (no white background, no transparency needed): the hero cat's head
+    (as in cat_head.png, with the painter's cap) big and centered on a teal (#22b8b0) background with a few soft paint
+    splashes, a cream paint stroke behind the head. Bold, simple, reads well at 60 px. No text.

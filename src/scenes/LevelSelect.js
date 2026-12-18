@@ -3,6 +3,7 @@ import { W, H, FONT, COLORS, PAINTING_NAMES, LEVEL_COUNT, levelConfig, LIVES } f
 import { audio } from '../audio.js';
 import { progress } from '../progress.js';
 import { keyHints } from '../ui.js';
+import { IS_TOUCH, button } from '../touch.js';
 
 const COLS = 5;
 const CARD_W = 288, CARD_H = 162;
@@ -24,11 +25,16 @@ export class LevelSelect extends Phaser.Scene {
     for (let x = 0; x < W; x += 80) g.fillRect(x, 0, 40, H);
 
     this.add.text(W / 2, 80, 'Choose a wall', txt(84)).setOrigin(0.5);
-    keyHints(this, W / 2, H - 48, [
-      [['←', '↑', '↓', '→'], 'choose'],
-      [['SPACE'], 'paint!'],
-      [['ESC'], 'back'],
-    ], { size: 26 });
+    if (IS_TOUCH) {
+      this.add.text(W / 2, H - 48, 'Tap a wall to paint it', txt(34, '#fff4e0', '500')).setOrigin(0.5);
+      button(this, 150, 80, '←  Back', () => this.back(), { w: 220, h: 84, size: 36, color: COLORS.coral });
+    } else {
+      keyHints(this, W / 2, H - 48, [
+        [['←', '↑', '↓', '→'], 'choose'],
+        [['SPACE'], 'paint!'],
+        [['ESC'], 'back'],
+      ], { size: 26 });
+    }
 
     const gridW = COLS * CARD_W + (COLS - 1) * GAP_X;
     const x0 = (W - gridW) / 2 + CARD_W / 2;
@@ -120,6 +126,12 @@ export class LevelSelect extends Phaser.Scene {
         .moveTo(-CARD_W / 2 + 15, -CARD_H / 2 + 24).lineTo(-CARD_W / 2 + 22, -CARD_H / 2 + 31).lineTo(-CARD_W / 2 + 33, -CARD_H / 2 + 17).strokePath();
       c.add(badge);
     }
+    c.setSize(CARD_W, CARD_H).setInteractive({ useHandCursor: unlocked });
+    c.on('pointerup', () => {
+      const i = level - 1;
+      if (this.sel !== i) { this.sel = i; this.highlight(); }
+      this.start();
+    });
     return { level, c, frame, img, lock, unlocked, x, y };
   }
 
