@@ -237,7 +237,8 @@ export class BorderSpider {
     }
     this.sprite.setPosition(this.x, this.y);
     // smooth turning instead of snapping
-    const target = Math.atan2(this.dir.y, this.dir.x) + Math.PI / 2;
+    // the sprite faces DOWN (face at the bottom), so rotate so that "down" points along the walking direction
+    const target = Math.atan2(this.dir.y, this.dir.x) - Math.PI / 2;
     let diff = Math.atan2(Math.sin(target - (this.heading ?? target)), Math.cos(target - (this.heading ?? target)));
     this.heading = (this.heading ?? target) + diff * Math.min(1, dt * 14);
     this.sprite.rotation = this.heading + (this.frames.length > 1 ? 0 : Math.sin(this.t * 20) * 0.1);
