@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { W, H, FONT, COLORS } from '../config.js';
 import { audio } from '../audio.js';
+import { keyHints } from '../ui.js';
 
 export class Title extends Phaser.Scene {
   constructor() { super('Title'); }
@@ -39,9 +40,13 @@ export class Title extends Phaser.Scene {
     }).setOrigin(0.5);
     this.tweens.add({ targets: press, scale: 1.08, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
 
-    this.add.text(W / 2, H - 70, 'L choose a wall   ·   ←↑↓→ move   ·   F fullscreen   ·   M mute   ·   P pause', {
-      fontFamily: FONT, fontStyle: '500', fontSize: 32, color: '#fff4e0', stroke: '#3b2a20', strokeThickness: 8,
-    }).setOrigin(0.5);
+    keyHints(this, W / 2, H - 62, [
+      [['L'], 'choose a wall'],
+      [['←', '↑', '↓', '→'], 'move'],
+      [['F'], 'fullscreen'],
+      [['M'], 'mute'],
+      [['P'], 'pause'],
+    ], { size: 28 });
 
     const best = Number(localStorage.getItem('paintcat.best') || 0);
     if (best) this.add.text(W - 40, 30, `Best: ${best.toLocaleString()}`, {

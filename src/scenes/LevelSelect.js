@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { W, H, FONT, COLORS, PAINTING_NAMES, LEVEL_COUNT, levelConfig, LIVES } from '../config.js';
 import { audio } from '../audio.js';
 import { progress } from '../progress.js';
+import { keyHints } from '../ui.js';
 
 const COLS = 5;
 const CARD_W = 288, CARD_H = 162;
@@ -23,7 +24,11 @@ export class LevelSelect extends Phaser.Scene {
     for (let x = 0; x < W; x += 80) g.fillRect(x, 0, 40, H);
 
     this.add.text(W / 2, 80, 'Choose a wall', txt(84)).setOrigin(0.5);
-    this.add.text(W / 2, H - 45, '←↑↓→ choose   ·   SPACE paint!   ·   ESC back', txt(32, '#fff4e0', '500')).setOrigin(0.5);
+    keyHints(this, W / 2, H - 48, [
+      [['←', '↑', '↓', '→'], 'choose'],
+      [['SPACE'], 'paint!'],
+      [['ESC'], 'back'],
+    ], { size: 26 });
 
     const gridW = COLS * CARD_W + (COLS - 1) * GAP_X;
     const x0 = (W - gridW) / 2 + CARD_W / 2;
