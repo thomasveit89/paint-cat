@@ -118,7 +118,6 @@ export class Game extends Phaser.Scene {
       }
     }
     wallTex.refresh();
-    this.add.image(FIELD_X, FIELD_Y, 'wallTex').setOrigin(0).setDepth(1);
 
     // the painting that gets revealed
     this.paintCanvas = document.createElement('canvas');
@@ -128,23 +127,41 @@ export class Game extends Phaser.Scene {
     if (this.textures.exists(key)) this.coverDraw(pctx, this.textures.get(key).getSourceImage(), FIELD_W, FIELD_H);
     else this.proceduralPainting(pctx);
 
-    this.revealTex = this.recreateCanvasTexture('reveal');
-    this.revealCtx = this.revealTex.getContext();
-    this.add.image(FIELD_X, FIELD_Y, 'reveal').setOrigin(0).setDepth(2);
-    // white "fresh paint" shine over the newest area
-    this.flashTex = this.recreateCanvasTexture('flash');
-    this.flashCtx = this.flashTex.getContext();
-    this.flashCtx.fillStyle = '#ffffff';
-    this.flashImg = this.add.image(FIELD_X, FIELD_Y, 'flash').setOrigin(0).setDepth(2.5).setAlpha(0);
+    // Layers, bottom to top: the painting, the bare wall, the white "fresh paint" shine.
+    // Painting a cell erases it from the wall layer, all on the GPU: nothing is re-uploaded while
+    // playing (re-sending a canvas every frame made captures lag on phones).
+    const paintTex = this.recreateCanvasTexture('paintTex');
+    paintTex.getContext().drawImage(this.paintCanvas, 0, 0);
+    paintTex.refresh();
+    this.add.image(FIELD_X, FIELD_Y, 'paintTex').setOrigin(0).setDepth(1);
+    this.wallRT = this.add.renderTexture(FIELD_X, FIELD_Y, FIELD_W, FIELD_H).setOrigin(0).setDepth(2);
+    this.wallRT.draw('wallTex', 0, 0);
+    this.flashRT = this.add.renderTexture(FIELD_X, FIELD_Y, FIELD_W, FIELD_H).setOrigin(0).setDepth(2.5).setAlpha(0).setVisible(false);
+    this.revealG = this.make.graphics({ add: false }).fillStyle(0xffffff, 1);
+    this.revealPending = false;
     this.flashing = false;
     // the starting border is already painted
     for (let i = 0; i < this.field.cells.length; i++) if (this.field.cells[i] === CLAIMED) this.revealCell(i);
-    this.revealTex.refresh();
+    this.flushReveal();
   }
 
-  recreateCanvasTexture(key) {
+  recreateCanvasTexture(key, w = FIELD_W, h = FIELD_H) {
     if (this.textures.exists(key)) this.textures.remove(key);
-    return this.textures.createCanvas(key, FIELD_W, FIELD_H);
+    return this.textures.createCanvas(key, w, h);
+  }
+
+  // apply this frame's newly painted cells: one erase (and one shine) draw call
+  flushReveal() {
+    if (!this.revealPending) return;
+    this.wallRT.erase(this.revealG);
+    if (this.flashing) this.flashRT.draw(this.revealG);
+    this.revealG.clear().fillStyle(0xffffff, 1);
+    this.revealPending = false;
+  }
+
+  // start a new white shine
+  resetFlash() {
+    this.flashRT.clear();
   }
 
   proceduralPainting(ctx) {
@@ -167,24 +184,42 @@ export class Game extends Phaser.Scene {
   }
 
   revealCell(i) {
-    const x = (i % COLS) * CELL, y = Math.floor(i / COLS) * CELL;
-    this.revealCtx.drawImage(this.paintCanvas, x, y, CELL, CELL, x, y, CELL, CELL);
-    if (this.flashing) this.flashCtx.fillRect(x, y, CELL, CELL);
+    this.revealG.fillRect((i % COLS) * CELL, Math.floor(i / COLS) * CELL, CELL, CELL);
+    this.revealPending = true;
   }
 
   redrawEdges() {
     const g = this.edgeG; g.clear();
     const f = this.field;
+    // Collect the edge pieces, merged into long straight runs: a few dozen lines instead of thousands.
     const segs = [];
-    for (let y = 1; y < ROWS - 1; y++)
-      for (let x = 1; x < COLS - 1; x++) {
-        if (f.get(x, y) === CLAIMED) continue;
-        const px = FIELD_X + x * CELL, py = FIELD_Y + y * CELL;
-        if (f.get(x, y - 1) === CLAIMED) segs.push(px, py, px + CELL, py);
-        if (f.get(x, y + 1) === CLAIMED) segs.push(px, py + CELL, px + CELL, py + CELL);
-        if (f.get(x - 1, y) === CLAIMED) segs.push(px, py, px, py + CELL);
-        if (f.get(x + 1, y) === CLAIMED) segs.push(px + CELL, py, px + CELL, py + CELL);
+    const open = (x, y) => f.get(x, y) !== CLAIMED;
+    for (const side of [-1, 1]) {
+      for (let y = 1; y < ROWS - 1; y++) { // horizontal edges above (-1) / below (+1) open cells
+        let start = -1;
+        for (let x = 1; x <= COLS - 1; x++) {
+          const on = x < COLS - 1 && open(x, y) && !open(x, y + side);
+          if (on && start < 0) start = x;
+          if (!on && start >= 0) {
+            const py = FIELD_Y + (y + (side > 0 ? 1 : 0)) * CELL;
+            segs.push(FIELD_X + start * CELL, py, FIELD_X + x * CELL, py);
+            start = -1;
+          }
+        }
       }
+      for (let x = 1; x < COLS - 1; x++) { // vertical edges left (-1) / right (+1) of open cells
+        let start = -1;
+        for (let y = 1; y <= ROWS - 1; y++) {
+          const on = y < ROWS - 1 && open(x, y) && !open(x + side, y);
+          if (on && start < 0) start = y;
+          if (!on && start >= 0) {
+            const px = FIELD_X + (x + (side > 0 ? 1 : 0)) * CELL;
+            segs.push(px, FIELD_Y + start * CELL, px, FIELD_Y + y * CELL);
+            start = -1;
+          }
+        }
+      }
+    }
     const stroke = (w, color, alpha, off = 0) => {
       g.lineStyle(w, color, alpha);
       g.beginPath();
@@ -610,7 +645,7 @@ export class Game extends Phaser.Scene {
 
     // reveal: trail now, filled area flows outward
     for (const i of res.trail) this.revealCell(i);
-    this.revealTex.refresh();
+    this.flushReveal();
     this.revealQueue = this.revealQueue.slice(this.revealPos).concat(res.filled);
     this.revealQueue.sort((a, b) => a.d - b.d);
     this.revealPos = 0; this.revealDist = 0;
@@ -638,11 +673,14 @@ export class Game extends Phaser.Scene {
     this.floatText(cx, cy, label, share > 0.1 ? 64 : 44, '#ffe27a');
     audio.play('capture', share);
     this.catPop(0.85, 1.2, share > 0.05 ? 34 : 18);
-    this.flashCtx.clearRect(0, 0, FIELD_W, FIELD_H);
+    this.resetFlash();
     this.flashing = true;
-    this.tweens.killTweensOf(this.flashImg);
-    this.flashImg.setAlpha(0.5);
-    this.tweens.add({ targets: this.flashImg, alpha: 0, delay: 250, duration: 900, onComplete: () => { this.flashing = false; } });
+    this.tweens.killTweensOf(this.flashRT);
+    this.flashRT.setAlpha(0.5).setVisible(true);
+    this.tweens.add({
+      targets: this.flashRT, alpha: 0, delay: 250, duration: 900,
+      onComplete: () => { this.flashing = false; this.flashRT.setVisible(false); },
+    });
     if (share > 0.08) { this.cameras.main.shake(180, 0.004); this.cameras.main.flash(120, 255, 250, 230, false); }
 
     // squashed villains
@@ -898,8 +936,7 @@ export class Game extends Phaser.Scene {
       this.revealPos++; drew++;
     }
     if (drew) {
-      this.revealTex.refresh();
-      if (this.flashing) this.flashTex.refresh();
+      this.flushReveal();
       // a few paint droplets riding the front of the wave
       const last = this.revealQueue[this.revealPos - 1].i;
       if (Math.random() < 0.6) this.paint.emitParticleAt(FIELD_X + (last % COLS) * CELL, FIELD_Y + Math.floor(last / COLS) * CELL, 1);
