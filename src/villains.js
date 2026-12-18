@@ -1,0 +1,248 @@
+import { CLAIMED, OPEN } from './field.js';
+import { CELL, FIELD_X, FIELD_Y } from './config.js';
+
+const toCell = (px, py) => ({ cx: Math.floor((px - FIELD_X) / CELL), cy: Math.floor((py - FIELD_Y) / CELL) });
+
+// Per villain kind: animation frames (used if the textures exist), fallback texture, size on screen, hit radius.
+export const KINDS = {
+  mouse:  { frames: ['mouse_run1', 'mouse_run2', 'mouse_run3', 'mouse_run2'], fallback: 'mouse', size: 84, r: 27, fps: 12 },
+  dasher: { frames: ['mouse_run1', 'mouse_run2', 'mouse_run3', 'mouse_run2'], fallback: 'mouse', size: 84, r: 27, fps: 12, tint: 0xc9a0ff },
+  vacuum: { frames: ['vacuum2'], fallback: 'vacuum', size: 104, r: 38, fps: 0 },
+  crab:   { frames: ['crab1', 'crab2'], fallback: 'crab1', size: 82, r: 28, fps: 7 },
+  bee:    { frames: ['bee1', 'bee2'], fallback: 'bee1', size: 74, r: 24, fps: 20 },
+  spider: { frames: ['spider_walk1', 'spider_walk2'], fallback: 'spider', size: 62, r: 18, fps: 10 },
+  dust:   { frames: ['dustbunny'], fallback: 'dust_ph', size: 54, r: 18, fps: 0 },
+  bossVacuum: { frames: ['boss_vacuum'], fallback: 'vacuum2', size: 230, r: 84, fps: 0 },
+  bossRat:    { frames: ['boss_rat'], fallback: 'mouse', size: 230, r: 70, fps: 0 },
+};
+
+function framesFor(scene, kind) {
+  const k = KINDS[kind];
+  const f = k.frames.filter((t) => scene.textures.exists(t));
+  return f.length ? f : [k.fallback];
+}
+
+// Field villains live in the bare part of the wall and bounce off painted areas.
+// Movement styles (all "random but predictable"):
+//   mouse  – straight lines, bounces
+//   dasher – creeps, then lunges, on a steady rhythm
+//   vacuum – smooth wandering curves
+//   crab   – only moves straight left/right or up/down, switches axis on a fixed beat
+//   bee    – flies straight but in a wavy line
+export class FieldVillain {
+  constructor(scene, field, kind, x, y, speed, rng) {
+    this.scene = scene; this.field = field; this.kind = kind;
+    this.def = KINDS[kind];
+    this.x = x; this.y = y;
+    this.baseSpeed = speed;
+    this.r = this.def.r;
+    let a = (Math.floor(rng() * 4) * Math.PI) / 2 + Math.PI / 4 + (rng() - 0.5) * 0.5;
+    if (kind === 'crab') a = (Math.floor(rng() * 4) * Math.PI) / 2;
+    this.angle = a;
+    this.vx = Math.cos(a) * speed; this.vy = Math.sin(a) * speed;
+    this.t = rng() * 10;
+    this.turnPhase = rng() * Math.PI * 2;
+    this.crabTimer = 2 + rng() * 1.5;
+    this.alive = true;
+
+    this.frames = framesFor(scene, kind);
+    this.frameT = 0; this.frameI = 0;
+    this.sprite = scene.add.image(x, y, this.frames[0]).setDepth(20);
+    this.baseScale = this.def.size / Math.max(this.sprite.width, this.sprite.height);
+    this.sprite.setScale(this.baseScale);
+    this.spins = kind === 'vacuum' && this.frames[0] === 'vacuum';
+  }
+
+  blocked(px, py) {
+    const { cx, cy } = toCell(px, py);
+    return this.field.get(cx, cy) === CLAIMED || this.field.get(cx, cy) === -1;
+  }
+
+  update(dt, frozen) {
+    if (!this.alive) return;
+    this.t += dt;
+    if (frozen) { this.sprite.setPosition(this.x, this.y); return; }
+
+    let speed = this.baseSpeed;
+    let wobble = 0;
+    switch (this.kind) {
+      case 'dasher': {
+        const s = Math.sin(this.t * 2.2);
+        speed = this.baseSpeed * (s > 0.6 ? 2.6 : 0.45);
+        break;
+      }
+      case 'vacuum':
+        this.angle += Math.sin(this.t * 0.9 + this.turnPhase) * 1.4 * dt;
+        break;
+      case 'crab':
+        this.crabTimer -= dt;
+        if (this.crabTimer <= 0) {
+          this.crabTimer = 2.4;
+          // turn 90°, alternating left and right so the path is readable
+          this.crabTurn = (this.crabTurn || 1) * -1;
+          this.angle += (Math.PI / 2) * this.crabTurn;
+          this.bump();
+        }
+        // scuttle: little speed pulses
+        speed = this.baseSpeed * (0.6 + 0.6 * Math.abs(Math.sin(this.t * 9)));
+        break;
+      case 'bee':
+        wobble = Math.cos(this.t * 5 + this.turnPhase) * 160;
+        break;
+      default:
+        break;
+    }
+    this.vx = Math.cos(this.angle) * speed - Math.sin(this.angle) * wobble;
+    this.vy = Math.sin(this.angle) * speed + Math.cos(this.angle) * wobble;
+
+    const r = this.r * 0.8;
+    const nx = this.x + this.vx * dt;
+    const sx = Math.sign(this.vx);
+    let bx = false, by = false;
+    if (this.blocked(nx + sx * r, this.y) || this.blocked(nx + sx * r, this.y - r * 0.7) || this.blocked(nx + sx * r, this.y + r * 0.7)) bx = true;
+    else this.x = nx;
+    const ny = this.y + this.vy * dt;
+    const sy = Math.sign(this.vy);
+    if (this.blocked(this.x, ny + sy * r) || this.blocked(this.x - r * 0.7, ny + sy * r) || this.blocked(this.x + r * 0.7, ny + sy * r)) by = true;
+    else this.y = ny;
+    // reflect the heading: only flip the part that points into the wall
+    if (bx && Math.sign(Math.cos(this.angle)) === sx) this.angle = Math.PI - this.angle;
+    if (by && Math.sign(Math.sin(this.angle)) === sy) this.angle = -this.angle;
+    if (bx || by) this.bump();
+
+    if (this.blocked(this.x, this.y)) this.relocate();
+
+    this.animate(dt, speed);
+  }
+
+  animate(dt, speed) {
+    const sp = this.sprite;
+    if (this.frames.length > 1) {
+      this.frameT += dt * this.def.fps * Math.max(0.4, speed / Math.max(1, this.baseSpeed));
+      if (this.frameT >= 1) { this.frameT = 0; this.frameI = (this.frameI + 1) % this.frames.length; sp.setTexture(this.frames[this.frameI]); }
+    }
+    sp.setPosition(this.x, this.y);
+    const facingLeft = Math.cos(this.angle) < 0;
+    switch (this.kind) {
+      case 'vacuum':
+        if (this.spins) sp.rotation += dt * 1.5;
+        else { sp.rotation = Math.sin(this.t * 3) * 0.08; sp.y = this.y + Math.sin(this.t * 6) * 2; }
+        break;
+      case 'crab':
+        sp.rotation = Math.sin(this.t * 14) * 0.1;
+        sp.y = this.y + Math.abs(Math.sin(this.t * 9)) * -5;
+        break;
+      case 'dust':
+        sp.rotation = Math.sin(this.t * 10) * 0.25;
+        sp.y = this.y - Math.abs(Math.sin(this.t * 12)) * 6;
+        break;
+      case 'bee':
+        sp.setFlipX(facingLeft);
+        sp.rotation = Math.sin(this.t * 5) * 0.2;
+        break;
+      default: // mice
+        sp.setFlipX(facingLeft);
+        sp.rotation = (facingLeft ? -1 : 1) * Math.atan2(this.vy, Math.abs(this.vx)) * 0.35;
+        if (this.frames.length === 1) { sp.rotation += Math.sin(this.t * 18) * 0.08; sp.y = this.y + Math.abs(Math.sin(this.t * 14)) * -4; }
+    }
+  }
+
+  bump() {
+    this.scene.tweens.add({ targets: this.sprite, scaleX: this.baseScale * 1.2, scaleY: this.baseScale * 0.85, duration: 60, yoyo: true });
+  }
+
+  relocate() {
+    const c = this.field.randomOpenCell(Math.random);
+    if (!c) return;
+    this.x = FIELD_X + c.x * CELL + CELL / 2;
+    this.y = FIELD_Y + c.y * CELL + CELL / 2;
+  }
+
+  cell() { return toCell(this.x, this.y); }
+
+  touchesTrail(isTrail) {
+    const r = this.r * 0.7;
+    const c0 = toCell(this.x - r, this.y - r), c1 = toCell(this.x + r, this.y + r);
+    for (let y = c0.cy; y <= c1.cy; y++)
+      for (let x = c0.cx; x <= c1.cx; x++) {
+        if (!isTrail(x, y)) continue;
+        const px = FIELD_X + x * CELL + CELL / 2, py = FIELD_Y + y * CELL + CELL / 2;
+        if (Math.hypot(px - this.x, py - this.y) < r + CELL / 2) return true;
+      }
+    return false;
+  }
+
+  destroy() { this.alive = false; this.sprite.destroy(); }
+}
+
+// The spider crawls along painted borders, so hiding on the edge isn't always safe.
+export class BorderSpider {
+  constructor(scene, field, cx, cy, speed) {
+    this.scene = scene; this.field = field;
+    this.cx = this.tx = cx; this.cy = this.ty = cy;
+    this.dir = { x: -1, y: 0 };
+    this.progress = 0;
+    this.speed = speed; // cells/s
+    this.t = 0;
+    this.alive = true;
+    this.kind = 'spider';
+    this.r = 18;
+    this.frames = framesFor(scene, 'spider');
+    this.frameT = 0; this.frameI = 0;
+    this.sprite = scene.add.image(0, 0, this.frames[0]).setDepth(21);
+    this.baseScale = KINDS.spider.size / Math.max(this.sprite.width, this.sprite.height);
+    this.sprite.setScale(this.baseScale);
+    this.hand = this.sideOpen(cx, cy, this.dir, 1) ? 1 : -1;
+    this.next();
+  }
+
+  get x() { return FIELD_X + (this.cx + (this.tx - this.cx) * this.progress) * CELL + CELL / 2; }
+  get y() { return FIELD_Y + (this.cy + (this.ty - this.cy) * this.progress) * CELL + CELL / 2; }
+
+  sideOpen(x, y, d, hand) {
+    const s = { x: -d.y * hand, y: d.x * hand };
+    return this.field.get(x + s.x, y + s.y) === OPEN;
+  }
+
+  next() {
+    const f = this.field;
+    if (!f.isBorder(this.cx, this.cy)) {
+      const b = f.nearestBorder(this.cx, this.cy);
+      if (b) { this.cx = b.x; this.cy = b.y; }
+    }
+    const d = this.dir;
+    const cands = [d, { x: -d.y, y: d.x }, { x: d.y, y: -d.x }];
+    let fallback = null;
+    for (const c of cands) {
+      const nx = this.cx + c.x, ny = this.cy + c.y;
+      if (!f.isBorder(nx, ny)) continue;
+      if (this.sideOpen(nx, ny, c, this.hand) || this.sideOpen(this.cx, this.cy, c, this.hand)) {
+        this.dir = c; this.tx = nx; this.ty = ny; return;
+      }
+      if (!fallback) fallback = c;
+    }
+    if (!fallback) { fallback = { x: -d.x, y: -d.y }; this.hand = -this.hand; }
+    this.dir = fallback; this.tx = this.cx + fallback.x; this.ty = this.cy + fallback.y;
+  }
+
+  update(dt, frozen) {
+    this.t += dt;
+    if (!frozen) {
+      this.progress += this.speed * dt;
+      while (this.progress >= 1) { this.progress -= 1; this.cx = this.tx; this.cy = this.ty; this.next(); }
+      if (this.frames.length > 1) {
+        this.frameT += dt * KINDS.spider.fps;
+        if (this.frameT >= 1) { this.frameT = 0; this.frameI = (this.frameI + 1) % this.frames.length; this.sprite.setTexture(this.frames[this.frameI]); }
+      }
+    }
+    this.sprite.setPosition(this.x, this.y);
+    // smooth turning instead of snapping
+    const target = Math.atan2(this.dir.y, this.dir.x) + Math.PI / 2;
+    let diff = Math.atan2(Math.sin(target - (this.heading ?? target)), Math.cos(target - (this.heading ?? target)));
+    this.heading = (this.heading ?? target) + diff * Math.min(1, dt * 14);
+    this.sprite.rotation = this.heading + (this.frames.length > 1 ? 0 : Math.sin(this.t * 20) * 0.1);
+  }
+
+  cell() { return { cx: this.cx, cy: this.cy }; }
+  destroy() { this.alive = false; this.sprite.destroy(); }
+}

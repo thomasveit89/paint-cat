@@ -1,0 +1,5 @@
+node_modules
+dist
+.DS_Store
+# Grok's full-size originals (~30 MB). The game uses the processed files in public/assets.
+art/raw/
