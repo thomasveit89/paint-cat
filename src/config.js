@@ -40,21 +40,31 @@ export const PAINTING_NAMES = [
   'Sunset Beach',
 ];
 
-// Villains per level. Each new level adds or swaps something so it plays differently, not just faster.
-// Beyond the list it loops through the walls again with more and faster pests.
+// Villains per level: a gentle ramp. One new thing at a time, each new villain type first appears
+// alongside few others. Boss walls at 10 and 20. After 20 it loops with more and faster pests.
 const LEVELS = [
-  { mouse: 1 },
-  { mouse: 2 },
-  { mouse: 1, vacuum: 1 },
-  { mouse: 2, vacuum: 1, spider: 1 },
-  { boss: 'vacuum', spider: 1 },                        // BOSS: King Vacuum
-  { crab: 2, mouse: 1, spider: 1 },
-  { bee: 2, mouse: 1, vacuum: 1, spider: 1 },
-  { crab: 1, bee: 1, dasher: 1, vacuum: 1, spider: 1 },
-  { bee: 2, crab: 1, mouse: 2, spider: 2 },
-  { boss: 'rat', bee: 1, spider: 1 },                   // BOSS: The Rat King
-  // (after level 10 it loops)
+  { mouse: 1 },                                              // 1
+  { mouse: 2 },                                              // 2
+  { mouse: 1, vacuum: 1 },                                   // 3  new: vacuum
+  { mouse: 2, vacuum: 1 },                                   // 4
+  { mouse: 1, spider: 1 },                                   // 5  new: border spider
+  { mouse: 2, spider: 1 },                                   // 6
+  { mouse: 1, bee: 1, spider: 1 },                           // 7  new: bee
+  { mouse: 2, vacuum: 1, spider: 1 },                        // 8
+  { mouse: 1, crab: 1, vacuum: 1, spider: 1 },               // 9  new: crab
+  { boss: 'vacuum', spider: 1 },                             // 10 BOSS: King Vacuum
+  { mouse: 2, crab: 1, spider: 1 },                          // 11
+  { dasher: 1, mouse: 1, vacuum: 1, spider: 1 },             // 12 new: dasher
+  { bee: 2, mouse: 1, spider: 1 },                           // 13
+  { crab: 2, dasher: 1, spider: 1 },                         // 14
+  { mouse: 2, bee: 1, vacuum: 1, spider: 1 },                // 15
+  { dasher: 1, crab: 1, bee: 1, vacuum: 1, spider: 1 },      // 16
+  { mouse: 2, dasher: 1, bee: 1, spider: 2 },                // 17
+  { crab: 2, bee: 1, vacuum: 1, dasher: 1, spider: 2 },      // 18
+  { mouse: 2, dasher: 1, bee: 1, crab: 1, vacuum: 1, spider: 2 }, // 19
+  { boss: 'rat', bee: 1, spider: 1 },                        // 20 BOSS: The Rat King
 ];
+export const LEVEL_COUNT = LEVELS.length;
 
 export function levelConfig(n) {
   const loop = Math.floor((n - 1) / LEVELS.length);
@@ -63,7 +73,8 @@ export function levelConfig(n) {
     cfg.mouse = (cfg.mouse || 0) + loop;
     cfg.bee = (cfg.bee || 0) + Math.floor(loop / 2);
   }
-  cfg.speedMul = Math.min(1.7, 1 + (n - 1) * 0.05);
+  // starts a bit slower than before and ramps gently: L1 0.85, L10 ~1.12, L20 ~1.42
+  cfg.speedMul = Math.min(1.6, 0.85 + (n - 1) * 0.03);
   cfg.painting = ((n - 1) % PAINTING_NAMES.length) + 1;
   return cfg;
 }

@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import {
   W, H, CELL, COLS, ROWS, FIELD_X, FIELD_Y, FIELD_W, FIELD_H, TARGET, SQUASH_SHARE,
-  COLORS, FONT, PAINTING_NAMES, levelConfig, LIVES,
+  COLORS, FONT, PAINTING_NAMES, levelConfig, LIVES, LEVEL_COUNT,
 } from '../config.js';
 import { Field, OPEN, CLAIMED, TRAIL } from '../field.js';
 import { Player } from '../player.js';
@@ -727,13 +727,16 @@ export class Game extends Phaser.Scene {
     for (let i = 0; i < 6; i++) this.time.delayedCall(i * 250, () => this.confetti.emitParticleAt(Phaser.Math.Between(300, W - 300), Phaser.Math.Between(200, 500), 40));
 
     const boss = this.boss;
-    const allTen = this.level % PAINTING_NAMES.length === 0;
+    // milestone messages
+    let milestone = null;
+    if (this.level % LEVEL_COUNT === 0) milestone = 'You beat both bosses! The pests are back… and faster.';
+    else if (this.level % PAINTING_NAMES.length === 0) milestone = 'All 10 paintings done! Round two: trickier pests ahead.';
     this.time.delayedCall(boss ? 2000 : 900, () => {
       const panel = this.add.graphics().setDepth(99);
       panel.fillStyle(0x1c1411, 0.75).fillRoundedRect(W / 2 - 480, 150, 960, 330, 30);
       const items = [
         this.add.text(W / 2, 220, boss ? `${boss.name} defeated!` : 'Wall painted!', txt(boss ? 80 : 96, '#ffe27a')).setOrigin(0.5).setDepth(100),
-        this.add.text(W / 2, 315, allTen ? 'All 10 walls painted! The pests are back… and faster.' : `Painted ${Math.floor(pct * 100)}% of the wall`, txt(36)).setOrigin(0.5).setDepth(100),
+        this.add.text(W / 2, 315, milestone || `Painted ${Math.floor(pct * 100)}% of the wall`, txt(36)).setOrigin(0.5).setDepth(100),
         this.add.text(W / 2, 420, 'SPACE for the next wall', txt(48, '#7ee0d8')).setOrigin(0.5).setDepth(100),
       ];
       items.forEach((t, i) => { t.setScale(0); this.tweens.add({ targets: t, scale: 1, delay: i * 150, duration: 350, ease: 'Back.easeOut' }); });
