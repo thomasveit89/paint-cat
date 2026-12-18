@@ -579,6 +579,7 @@ export class Game extends Phaser.Scene {
       }
     }
     for (const s of this.spiders) {
+      if (s.safe > 0) continue; // just jumped to a new edge
       if (Math.hypot(s.x - p.px, s.y - p.py) < 30) return this.die('spider', s);
     }
   }

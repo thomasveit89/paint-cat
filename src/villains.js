@@ -204,12 +204,37 @@ export class BorderSpider {
     return this.field.get(x + s.x, y + s.y) === OPEN;
   }
 
+  // The edge under the spider got painted over: jump to an edge that is far from the cat
+  // (closest to where it was among those), so it never lands on top of you. Harmless while it appears.
+  strand() {
+    const f = this.field;
+    const p = this.scene.player;
+    const MIN_DIST = 45; // cells (~450 px) away from the cat
+    let best = null, bd = Infinity, far = null, fd = -1;
+    for (let y = 0; y < f.rows; y++)
+      for (let x = 0; x < f.cols; x++) {
+        if (!f.isBorder(x, y)) continue;
+        const dp = Math.abs(x - p.cx) + Math.abs(y - p.cy);
+        if (dp > fd) { fd = dp; far = { x, y }; }
+        if (dp < MIN_DIST) continue;
+        const d = Math.abs(x - this.cx) + Math.abs(y - this.cy);
+        if (d < bd) { bd = d; best = { x, y }; }
+      }
+    const c = best || far;
+    if (!c) return;
+    this.scene.dust?.emitParticleAt(this.x, this.y, 14);
+    this.cx = this.tx = c.x; this.cy = this.ty = c.y;
+    this.progress = 0;
+    this.safe = 1.5;
+    this.hand = this.sideOpen(c.x, c.y, this.dir, 1) ? 1 : -1;
+    this.scene.dust?.emitParticleAt(this.x, this.y, 14);
+    this.sprite.setAlpha(0);
+    this.scene.tweens.add({ targets: this.sprite, alpha: 1, duration: 500 });
+  }
+
   next() {
     const f = this.field;
-    if (!f.isBorder(this.cx, this.cy)) {
-      const b = f.nearestBorder(this.cx, this.cy);
-      if (b) { this.cx = b.x; this.cy = b.y; }
-    }
+    if (!f.isBorder(this.cx, this.cy)) this.strand();
     const d = this.dir;
     const cands = [d, { x: -d.y, y: d.x }, { x: d.y, y: -d.x }];
     let fallback = null;
@@ -221,12 +246,22 @@ export class BorderSpider {
       }
       if (!fallback) fallback = c;
     }
-    if (!fallback) { fallback = { x: -d.x, y: -d.y }; this.hand = -this.hand; }
+    if (!fallback) {
+      const r = { x: -d.x, y: -d.y };
+      if (f.isBorder(this.cx + r.x, this.cy + r.y)) { fallback = r; this.hand = -this.hand; }
+      else {
+        // e.g. right after a jump: take any edge direction
+        fallback = [{ x: 1, y: 0 }, { x: -1, y: 0 }, { x: 0, y: 1 }, { x: 0, y: -1 }].find((q) => f.isBorder(this.cx + q.x, this.cy + q.y));
+        if (!fallback) { this.tx = this.cx; this.ty = this.cy; return; }
+        this.hand = this.sideOpen(this.cx, this.cy, fallback, 1) ? 1 : -1;
+      }
+    }
     this.dir = fallback; this.tx = this.cx + fallback.x; this.ty = this.cy + fallback.y;
   }
 
   update(dt, frozen) {
     this.t += dt;
+    if (this.safe > 0) this.safe -= dt;
     if (!frozen) {
       this.progress += this.speed * dt;
       while (this.progress >= 1) { this.progress -= 1; this.cx = this.tx; this.cy = this.ty; this.next(); }
