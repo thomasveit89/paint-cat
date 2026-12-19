@@ -236,8 +236,10 @@ export class Game extends Phaser.Scene {
     const avoid = [{ cx: this.player.cx, cy: this.player.cy }];
     const add = (kind, speed) => {
       const c = this.field.randomOpenCell(rng, avoid, 30);
-      const v = new FieldVillain(this, this.field, kind, FIELD_X + c.x * CELL + CELL / 2, FIELD_Y + c.y * CELL + CELL / 2, speed * this.cfg.speedMul, rng);
-      v.speedMul = this.cfg.speedMul;
+      // chasers get the boss speed cap: the cat must always be able to outrun a dog
+      const mul = kind === 'dog' ? Math.min(this.cfg.speedMul, 1.2) : this.cfg.speedMul;
+      const v = new FieldVillain(this, this.field, kind, FIELD_X + c.x * CELL + CELL / 2, FIELD_Y + c.y * CELL + CELL / 2, speed * mul, rng);
+      v.speedMul = mul;
       avoid.push({ cx: c.x, cy: c.y });
       this.villains.push(v);
     };

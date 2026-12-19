@@ -1,5 +1,5 @@
 import { CLAIMED, OPEN, TRAIL } from './field.js';
-import { CELL, FIELD_X, FIELD_Y } from './config.js';
+import { CELL, FIELD_X, FIELD_Y, FONT } from './config.js';
 
 const toCell = (px, py) => ({ cx: Math.floor((px - FIELD_X) / CELL), cy: Math.floor((py - FIELD_Y) / CELL) });
 
@@ -37,8 +37,9 @@ function framesFor(scene, kind) {
 //   bee    – flies straight but in a wavy line
 //   frog   – sits, crouches (a landing mark shows where), then leaps. Harmless in the air, so it can
 //            jump over the wet line, but it never jumps across paint
-//   dog    – chases the cat: steers toward it, but turns slowly and stops to sniff every few seconds
-//   puppy  – the Bulldog's minion: a small, quicker-turning dog that never stops
+//   dog    – chases the cat, but only while it paints: on the edge the dog wanders. When you start a line it
+//            needs a moment to notice ("!"), then steers after you, turning slowly; stops to sniff now and then
+//   puppy  – the Bulldog's minion: a small, quicker-turning dog that notices you faster and never sniffs
 //   stinger – the Queen Bee's dart: flies straight and pops on anything painted
 export class FieldVillain {
   constructor(scene, field, kind, x, y, speed, rng) {
@@ -118,11 +119,22 @@ export class FieldVillain {
           if (this.sniffT < 0) {
             // sniffing: stands still for a moment, a window to slip past
             speed = 0;
-            if (this.sniffT < -0.9) this.sniffT = 2.6 + Math.random() * 1.2;
+            if (this.sniffT < -1.1) this.sniffT = 2.4 + Math.random() * 1.2;
             break;
           }
         }
-        this.steerTo(this.scene.player.px, this.scene.player.py, dog ? 1.1 : 1.6, dt);
+        const p = this.scene.player;
+        if (p.mode !== 'drawing') {
+          // you're safe on the edge: it loses interest and roams
+          this.alertT = 0;
+          this.angle += Math.sin(this.t * 0.9 + this.turnPhase) * 1.2 * dt;
+          speed = this.baseSpeed * 0.8;
+          break;
+        }
+        // you started painting: a moment to notice you, then the chase
+        if (!this.alertT) this.notice();
+        this.alertT += dt;
+        if (this.alertT > (dog ? 0.7 : 0.4)) this.steerTo(p.px, p.py, dog ? 0.95 : 1.5, dt);
         break;
       }
       default:
@@ -188,6 +200,16 @@ export class FieldVillain {
         sp.rotation = (facingLeft ? -1 : 1) * Math.atan2(this.vy, Math.abs(this.vx)) * 0.35;
         if (this.frames.length === 1) { sp.rotation += Math.sin(this.t * 18) * 0.08; sp.y = this.y + Math.abs(Math.sin(this.t * 14)) * -4; }
     }
+  }
+
+  // a "!" pops up over a dog that just noticed the cat painting
+  notice() {
+    this.alertT = 0.0001;
+    const t = this.scene.add.text(this.x, this.y - this.r - 26, '!', {
+      fontFamily: FONT, fontStyle: '700', fontSize: 46, color: '#ff7a6b', stroke: '#3b2a20', strokeThickness: 8,
+    }).setOrigin(0.5).setDepth(30).setScale(0);
+    this.scene.tweens.add({ targets: t, scale: 1, duration: 160, ease: 'Back.easeOut' });
+    this.scene.tweens.add({ targets: t, alpha: 0, y: t.y - 20, delay: 550, duration: 250, onComplete: () => t.destroy() });
   }
 
   // turn toward a point, at most `rate` radians per second
