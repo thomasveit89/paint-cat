@@ -1,6 +1,6 @@
 import { FieldVillain } from './villains.js';
 import { CELL, FIELD_X, FIELD_Y, FIELD_W, FIELD_H, COLS, ROWS } from './config.js';
-import { OPEN, TRAIL } from './field.js';
+import { TRAIL } from './field.js';
 import { audio } from './audio.js';
 
 export const BOSS_INFO = {
@@ -9,6 +9,9 @@ export const BOSS_INFO = {
   bee: { kind: 'bossBee', name: 'The Queen Bee', speed: 125 },
   dog: { kind: 'bossDog', name: 'The Big Bulldog', speed: 90 },
 };
+
+// the Rat King's landing shockwave
+const RAT_R = 100;
 
 // the Bulldog's bark: a cone in front of it
 export const BARK = { r: 380, half: 0.42 };
@@ -29,6 +32,8 @@ const TEXTURES = {
 export class Boss extends FieldVillain {
   constructor(scene, field, type, x, y, speedMul) {
     const info = BOSS_INFO[type];
+    // bosses don't get the full late-game speed-up: past ~wall 20 they'd outrun the cat
+    speedMul = Math.min(speedMul, 1.2);
     super(scene, field, info.kind, x, y, info.speed * speedMul, Math.random);
     this.type = type;
     this.name = info.name;
@@ -119,7 +124,7 @@ export class Boss extends FieldVillain {
         if (this.phaseT <= 0) {
           this.cycle++;
           if (this.cycle % 3 === 0) this.setPhase('summon', 1);
-          else this.setPhase('crouch', 1.35);
+          else this.setPhase('crouch', 1.6);
         }
         break;
       case 'crouch':
@@ -140,7 +145,7 @@ export class Boss extends FieldVillain {
         if (this.phaseT <= 0.5 && !this.summoned) {
           this.summoned = true;
           const minions = this.scene.villains.filter((v) => v.alive && v.minion && v.kind === 'mouse').length;
-          for (let i = 0; i < Math.min(2, 4 - minions); i++) this.scene.spawnMinion('mouse', this.x, this.y);
+          for (let i = 0; i < Math.min(2, 3 - minions); i++) this.scene.spawnMinion('mouse', this.x, this.y);
           audio.play('squeak');
         }
         this.animate(dt);
@@ -248,33 +253,17 @@ export class Boss extends FieldVillain {
       tx = Math.floor((p.px - FIELD_X) / CELL + (Math.random() - 0.5) * 30);
       ty = Math.floor((p.py - FIELD_Y) / CELL + (Math.random() - 0.5) * 30);
     }
-    const c = this.nearestFree(tx, ty, 6) || this.nearestFree(tx, ty, 40) || { x: Math.floor((this.x - FIELD_X) / CELL), y: Math.floor((this.y - FIELD_Y) / CELL) };
+    // land where the body fits (never in a narrow strip), as close to that spot as possible
+    const c = this.field.roomyCellNear(tx, ty, 5) || { x: Math.floor((this.x - FIELD_X) / CELL), y: Math.floor((this.y - FIELD_Y) / CELL) };
     return { x: FIELD_X + c.x * CELL + CELL / 2, y: FIELD_Y + c.y * CELL + CELL / 2 };
-  }
-
-  // nearest cell (within r) that is bare wall or wet line, with a little room around it
-  nearestFree(cx, cy, r) {
-    const f = this.field;
-    let best = null, bd = Infinity;
-    for (let y = Math.max(1, cy - r); y <= Math.min(ROWS - 2, cy + r); y++)
-      for (let x = Math.max(1, cx - r); x <= Math.min(COLS - 2, cx + r); x++) {
-        const v = f.get(x, y);
-        if (v !== OPEN && v !== TRAIL) continue;
-        const d = (x - cx) ** 2 + (y - cy) ** 2;
-        if (d < bd) { bd = d; best = { x, y }; }
-      }
-    return best;
   }
 
   land() {
     this.airborne = false;
     this.lift = 0;
-    this.scene.bossShockwave(this.x, this.y, 115);
-    // landed on paint that dried meanwhile? hop to the closest bare spot
-    if (this.blocked(this.x, this.y)) {
-      const c = this.nearestFree(Math.floor((this.x - FIELD_X) / CELL), Math.floor((this.y - FIELD_Y) / CELL), 60);
-      if (c && this.field.get(c.x, c.y) === OPEN) { this.x = FIELD_X + c.x * CELL + 5; this.y = FIELD_Y + c.y * CELL + 5; } else this.relocate();
-    }
+    this.scene.bossShockwave(this.x, this.y, RAT_R);
+    // landed on paint that dried meanwhile? hop to the closest bare spot with room
+    if (this.blocked(this.x, this.y)) this.unstick();
     this.setPhase('roam', 3.5 + Math.random() * 1.5);
   }
 
@@ -351,7 +340,7 @@ export class Boss extends FieldVillain {
     }
     if ((this.phase === 'crouch' || this.phase === 'leap') && this.target) {
       const k = this.phase === 'crouch' ? 1 - this.phaseT / this.phaseDur : 1;
-      const r = 115;
+      const r = RAT_R;
       const blink = 0.5 + 0.5 * Math.sin(t * 24);
       g.fillStyle(0xff3b3b, 0.12 + 0.15 * k).fillCircle(this.target.x, this.target.y, r);
       g.lineStyle(6, 0xff3b3b, 0.5 + blink * 0.5).strokeCircle(this.target.x, this.target.y, r * (0.4 + 0.6 * k));

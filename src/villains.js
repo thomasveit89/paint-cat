@@ -146,7 +146,13 @@ export class FieldVillain {
     if (by && Math.sign(Math.sin(this.angle)) === sy) this.angle = -this.angle;
     if (bx || by) this.bump();
 
-    if (this.blocked(this.x, this.y)) this.relocate();
+    // wedged in (a corner, a strip narrower than the body): hop to the nearest spot with room
+    const moving = speed > 1 || Math.abs(wobble) > 1;
+    if (moving && bx && by) this.stuckT = (this.stuckT || 0) + dt;
+    else this.stuckT = Math.max(0, (this.stuckT || 0) - dt * 0.5);
+    if (this.stuckT > 0.5) { this.stuckT = 0; this.unstick(); }
+
+    if (this.blocked(this.x, this.y)) this.unstick();
 
     this.animate(dt, speed);
   }
@@ -234,7 +240,7 @@ export class FieldVillain {
         sp.setTexture(this.frames[0]);
         this.bump();
         this.scene.dust?.emitParticleAt(this.x, this.y + 20, 6);
-        if (this.blocked(this.x, this.y)) this.relocate();
+        if (this.blocked(this.x, this.y)) this.unstick();
       }
     }
   }
@@ -291,6 +297,18 @@ export class FieldVillain {
     if (this.t - (this.lastBump ?? -1) < 0.35) return;
     this.lastBump = this.t;
     this.scene.tweens.add({ targets: this.sprite, scaleX: this.baseScale * 1.2, scaleY: this.baseScale * 0.85, duration: 60, yoyo: true });
+  }
+
+  // move to the nearest bare spot that fits the body, with a puff of dust
+  unstick() {
+    const { cx, cy } = toCell(this.x, this.y);
+    const c = this.field.roomyCellNear(cx, cy, Math.ceil(this.r / CELL));
+    if (!c) return this.relocate();
+    this.scene.dust?.emitParticleAt(this.x, this.y, 10);
+    this.x = FIELD_X + c.x * CELL + CELL / 2;
+    this.y = FIELD_Y + c.y * CELL + CELL / 2;
+    this.angle += Math.PI * (0.5 + Math.random());
+    this.scene.dust?.emitParticleAt(this.x, this.y, 10);
   }
 
   relocate() {

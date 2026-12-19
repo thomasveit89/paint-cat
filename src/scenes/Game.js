@@ -590,6 +590,9 @@ export class Game extends Phaser.Scene {
   }
 
   spawnMinion(kind, x, y, life) {
+    // appear in open space next to the boss, not wedged against paint
+    const c = this.field.roomyCellNear(Math.floor((x - FIELD_X) / CELL), Math.floor((y - FIELD_Y) / CELL), 3, 40);
+    if (c) { x = FIELD_X + c.x * CELL + CELL / 2; y = FIELD_Y + c.y * CELL + CELL / 2; }
     const speeds = { dust: 210, mouse: 200, bee: 170, puppy: 135 };
     const v = new FieldVillain(this, this.field, kind, x, y, (speeds[kind] || 180) * this.cfg.speedMul, Math.random);
     v.minion = true;
@@ -674,8 +677,17 @@ export class Game extends Phaser.Scene {
 
   // ------------------------------------------------------------------ events
   doCapture() {
-    const villainCells = this.villains.filter((v) => v.alive && !v.projectile).map((v) => ({ ...v.cell(), ref: v, protect: !!v.isBoss }));
+    const villainCells = this.villains.filter((v) => v.alive && !v.projectile)
+      .map((v) => ({ ...v.cell(), ref: v, protect: !!v.isBoss, float: !!v.airborne }));
     const res = this.field.capture(villainCells, SQUASH_SHARE);
+    // anything in mid-leap whose landing spot just got painted lands on the nearest bare spot instead
+    for (const v of this.villains) {
+      if (!v.alive || !v.airborne || !v.target) continue;
+      const tc = { x: Math.floor((v.target.x - FIELD_X) / CELL), y: Math.floor((v.target.y - FIELD_Y) / CELL) };
+      if (this.field.get(tc.x, tc.y) === OPEN) continue;
+      const c = this.field.roomyCellNear(tc.x, tc.y, Math.ceil(v.r / CELL));
+      if (c) v.target = { x: FIELD_X + c.x * CELL + CELL / 2, y: FIELD_Y + c.y * CELL + CELL / 2 };
+    }
     this.player.resumeAfterCapture();
     const cells = res.trail.length + res.filledCount;
     const share = cells / this.field.interior;

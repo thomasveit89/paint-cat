@@ -37,7 +37,11 @@ features, controls and the project layout; this file covers how we work on it.
   New walls are appended after the last one so existing saves keep working (no migration needed). Speed ramps via `speedMul` in `levelConfig`.
 - Every attack is telegraphed (aim lines, target circles, landing marks) so deaths feel fair.
 - Villains: `src/villains.js` (`KINDS` table + movement per kind; `airborne` villains don't collide; `projectile`
-  ones don't block captures). Bosses: `src/boss.js` (roam → telegraph → attack loop, `BOSS_INFO` + `TEXTURES`).
+  ones don't block captures). An airborne villain never keeps a closed area from filling: `field.capture` counts it
+  in the biggest bare area and `doCapture` moves its landing spot if it got painted.
+- Never put a villain where its body doesn't fit: use `field.roomyCellNear` (landings, minion spawns). Villains wedged
+  for 0.5 s hop out via `unstick()`. Bosses use at most 1.2× speed so they never outrun the cat.
+- Bosses: `src/boss.js` (roam → telegraph → attack loop, `BOSS_INFO` + `TEXTURES`).
 - If levels are renumbered, saved progress must be migrated (`src/progress.js`, `OLD_TO_NEW_LEVEL`, version key
   `paintcat.levels`) so players keep their check marks.
 - Sounds are synthesized in `src/audio.js` (add a `case` in `play`), no audio files.

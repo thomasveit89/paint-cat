@@ -47,7 +47,9 @@ export class Field {
 
   get percent() { return this.claimedInterior / this.interior; }
 
-  // Close the trail. villainCells: [{cx, cy, ref}] for villains living in the open field.
+  // Close the trail. villainCells: [{cx, cy, ref, protect, float}] for villains living in the open field.
+  // A villain in the air (float) doesn't hold on to the area under it: it counts as being in the biggest bare
+  // area, and lands somewhere there afterwards. Otherwise a leap would keep a just-closed area from filling.
   // Returns { trail, filled (ordered by distance from the trail, for the reveal animation),
   //           squashed: [ref], filledCount }
   capture(villainCells, squashShare) {
@@ -75,8 +77,10 @@ export class Field {
       regions.push({ id, size: tail, cells: queue.slice(0, tail), villains: [], protect: false });
     }
 
+    let biggest = null;
+    for (const r of regions) if (!biggest || r.size > biggest.size) biggest = r;
     for (const v of villainCells) {
-      const id = this.regionOf(label, v.cx, v.cy);
+      const id = v.float ? (biggest ? biggest.id : -1) : this.regionOf(label, v.cx, v.cy);
       if (id >= 0) { regions[id].villains.push(v.ref); if (v.protect) regions[id].protect = true; }
     }
 
@@ -154,6 +158,36 @@ export class Field {
     }
     for (let i = 0; i < this.cells.length; i++) if (this.cells[i] === OPEN) return { x: i % this.cols, y: (i / this.cols) | 0 };
     return null;
+  }
+
+  // The nearest cell whose whole square of radius `room` (in cells) is bare wall, searched in rings out to maxR.
+  // For putting a villain somewhere it fits. Falls back to any bare cell, then null.
+  roomyCellNear(cx, cy, room, maxR = 90) {
+    const fits = (x, y) => {
+      for (let dy = -room; dy <= room; dy++)
+        for (let dx = -room; dx <= room; dx++) if (this.get(x + dx, y + dy) !== OPEN) return false;
+      return true;
+    };
+    let fallback = null;
+    const check = (x, y) => {
+      if (this.get(x, y) !== OPEN) return false;
+      if (fits(x, y)) return true;
+      if (!fallback) fallback = { x, y };
+      return false;
+    };
+    if (check(cx, cy)) return { x: cx, y: cy };
+    for (let r = 1; r <= maxR; r++) {
+      // walk the ring's edge only
+      for (let d = -r; d <= r; d++) {
+        if (check(cx + d, cy - r)) return { x: cx + d, y: cy - r };
+        if (check(cx + d, cy + r)) return { x: cx + d, y: cy + r };
+        if (d > -r && d < r) {
+          if (check(cx - r, cy + d)) return { x: cx - r, y: cy + d };
+          if (check(cx + r, cy + d)) return { x: cx + r, y: cy + d };
+        }
+      }
+    }
+    return fallback;
   }
 
   nearestBorder(cx, cy) {

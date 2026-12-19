@@ -103,7 +103,7 @@ const LEVELS = [
   { crab: 2, bee: 1, vacuum: 1, dasher: 1, spider: 2 },      // 27
   { frog: 2, mouse: 2, dasher: 1, spider: 2 },               // 28
   { mouse: 2, dasher: 1, bee: 1, crab: 1, frog: 1, spider: 2 }, // 29
-  { boss: 'rat', bee: 1, spider: 1 },                        // 30 BOSS: The Rat King
+  { boss: 'rat', spider: 1 },                                // 30 BOSS: The Rat King
   { dog: 1, mouse: 1, spider: 1 },                           // 31 new: dog (chases the cat)
   { dog: 1, crab: 1, spider: 1 },                            // 32
   { dog: 1, frog: 1, bee: 1, spider: 1 },                    // 33
