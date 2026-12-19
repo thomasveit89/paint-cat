@@ -229,7 +229,7 @@ export class Boss extends FieldVillain {
         if (this.phaseT <= 0.5 && !this.summoned) {
           this.summoned = true;
           const minions = this.scene.villains.filter((v) => v.alive && v.minion && v.kind === 'puppy').length;
-          for (let i = 0; i < Math.min(2, 4 - minions); i++) this.scene.spawnMinion('puppy', this.x, this.y, 12);
+          for (let i = 0; i < Math.min(2, 3 - minions); i++) this.scene.spawnMinion('puppy', this.x, this.y, 12);
         }
         this.animate(dt);
         if (this.phaseT <= 0) { this.summoned = false; this.setPhase('roam', 3.5 + Math.random() * 1.5); }

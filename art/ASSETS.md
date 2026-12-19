@@ -122,9 +122,13 @@ Look at a few of art/raw/paint21.png … paint30.png first and match their style
 
 ## Batch 13 – dog villain + Bulldog boss (sprites: pure white background, no shadow, no ground, no text, centered with margin,
 1:1, same thick dark outlines and cartoon style as art/raw/mouse.png, frog_sit.png and boss_rat.png – use them as style references)
-71. dog_run1.png – a scruffy grumpy little terrier dog, brown and white, side view facing RIGHT, running with legs stretched wide,
-    tongue out, ears flapping, eager mean grin (it chases cats).
-72. dog_run2.png – the SAME dog (image_edit from dog_run1.png), legs gathered under its body. Same scale, same facing (RIGHT).
+71. dog_run1.png – a scruffy grumpy little terrier dog, brown and white, side view facing RIGHT, galloping: front legs
+    reaching forward, hind legs pushing back, tongue out, ears flapping, eager mean grin (it chases cats).
+    EXACTLY FOUR LEGS, all attached under the body (two front legs under the chest, two hind legs under the hips);
+    nothing sticking out of the back. Simple flat cartoon colouring with thick dark outlines like mouse.png – no detailed fur.
+    (Redo: the first version had a fifth paw coming out of its back.)
+72. dog_run2.png – the SAME dog (image_edit from the new dog_run1.png), the other half of the gallop: all four legs gathered
+    under the body. Still exactly four legs, same scale, same facing (RIGHT).
 73. boss_dog.png – THE BIG BULLDOG: a huge chubby bulldog, front view, standing on four legs, spiked collar with a golden bone tag,
     drooling underbite, grumpy tough face. Same style as the other bosses but clearly a dog.
 74. boss_dog_bark.png – the SAME Bulldog (image_edit from boss_dog.png) barking furiously: mouth wide open, ears flung back,

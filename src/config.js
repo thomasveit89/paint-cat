@@ -113,7 +113,7 @@ const LEVELS = [
   { dog: 1, frog: 2, mouse: 2, spider: 2 },                  // 37
   { dog: 2, bee: 1, crab: 1, dasher: 1, spider: 2 },         // 38
   { dog: 2, mouse: 2, frog: 1, bee: 1, vacuum: 1, spider: 2 }, // 39
-  { boss: 'dog', bee: 1, spider: 2 },                        // 40 BOSS: The Big Bulldog
+  { boss: 'dog', spider: 2 },                                // 40 BOSS: The Big Bulldog
 ];
 
 // Which painting (paintN.jpg, PAINTING_NAMES[N-1]) each level reveals. Walls 1–10 are the original ones;

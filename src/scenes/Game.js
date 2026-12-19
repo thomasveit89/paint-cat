@@ -594,9 +594,11 @@ export class Game extends Phaser.Scene {
     const c = this.field.roomyCellNear(Math.floor((x - FIELD_X) / CELL), Math.floor((y - FIELD_Y) / CELL), 3, 40);
     if (c) { x = FIELD_X + c.x * CELL + CELL / 2; y = FIELD_Y + c.y * CELL + CELL / 2; }
     const speeds = { dust: 210, mouse: 200, bee: 170, puppy: 135 };
-    const v = new FieldVillain(this, this.field, kind, x, y, (speeds[kind] || 180) * this.cfg.speedMul, Math.random);
+    // called-in pests get the same speed cap as their boss
+    const mul = Math.min(this.cfg.speedMul, 1.2);
+    const v = new FieldVillain(this, this.field, kind, x, y, (speeds[kind] || 180) * mul, Math.random);
     v.minion = true;
-    v.speedMul = this.cfg.speedMul;
+    v.speedMul = mul;
     if (life) v.life = life;
     v.sprite.setScale(0);
     this.tweens.add({ targets: v.sprite, scale: v.baseScale, duration: 300, ease: 'Back.easeOut' });
