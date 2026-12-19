@@ -237,10 +237,11 @@ export class Game extends Phaser.Scene {
     const add = (kind, speed) => {
       const c = this.field.randomOpenCell(rng, avoid, 30);
       const v = new FieldVillain(this, this.field, kind, FIELD_X + c.x * CELL + CELL / 2, FIELD_Y + c.y * CELL + CELL / 2, speed * this.cfg.speedMul, rng);
+      v.speedMul = this.cfg.speedMul;
       avoid.push({ cx: c.x, cy: c.y });
       this.villains.push(v);
     };
-    const speeds = { mouse: 200, dasher: 150, vacuum: 150, crab: 170, bee: 170 };
+    const speeds = { mouse: 200, dasher: 150, vacuum: 150, crab: 170, bee: 170, frog: 0 };
     for (const [kind, speed] of Object.entries(speeds))
       for (let i = 0; i < (this.cfg[kind] || 0); i++) add(kind, speed);
     this.spiders = [];
@@ -589,12 +590,24 @@ export class Game extends Phaser.Scene {
   }
 
   spawnMinion(kind, x, y, life) {
-    const speeds = { dust: 210, mouse: 200 };
+    const speeds = { dust: 210, mouse: 200, bee: 170 };
     const v = new FieldVillain(this, this.field, kind, x, y, (speeds[kind] || 180) * this.cfg.speedMul, Math.random);
     v.minion = true;
+    v.speedMul = this.cfg.speedMul;
     if (life) v.life = life;
     v.sprite.setScale(0);
     this.tweens.add({ targets: v.sprite, scale: v.baseScale, duration: 300, ease: 'Back.easeOut' });
+    this.villains.push(v);
+    return v;
+  }
+
+  // the Queen Bee's darts: straight, fast, gone as soon as they hit paint
+  spawnStinger(x, y, angle) {
+    const v = new FieldVillain(this, this.field, 'stinger', x, y, 560 * this.cfg.speedMul, Math.random);
+    v.projectile = true;
+    v.angle = angle;
+    v.life = 4;
+    v.sprite.setRotation(angle).setDepth(23);
     this.villains.push(v);
     return v;
   }
@@ -637,7 +650,7 @@ export class Game extends Phaser.Scene {
 
   // ------------------------------------------------------------------ events
   doCapture() {
-    const villainCells = this.villains.filter((v) => v.alive).map((v) => ({ ...v.cell(), ref: v, protect: !!v.isBoss }));
+    const villainCells = this.villains.filter((v) => v.alive && !v.projectile).map((v) => ({ ...v.cell(), ref: v, protect: !!v.isBoss }));
     const res = this.field.capture(villainCells, SQUASH_SHARE);
     this.player.resumeAfterCapture();
     const cells = res.trail.length + res.filledCount;
@@ -794,8 +807,8 @@ export class Game extends Phaser.Scene {
     const boss = this.boss;
     // milestone messages
     let milestone = null;
-    if (this.level % LEVEL_COUNT === 0) milestone = 'You beat both bosses! The pests are back… and faster.';
-    else if (this.level % 10 === 0) milestone = 'Halfway there! Ten more walls, trickier pests ahead.';
+    if (this.level % LEVEL_COUNT === 0) milestone = 'You beat all three bosses! The pests are back… and faster.';
+    else if (this.level % LEVEL_COUNT === LEVEL_COUNT / 2) milestone = `Halfway there! ${LEVEL_COUNT / 2} more walls, trickier pests ahead.`;
     this.time.delayedCall(boss ? 2000 : 900, () => {
       const panel = this.add.graphics().setDepth(99);
       panel.fillStyle(0x1c1411, 0.75).fillRoundedRect(W / 2 - 480, 150, 960, 330, 30);

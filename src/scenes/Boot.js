@@ -50,6 +50,11 @@ export class Boot extends Phaser.Scene {
     blob('crab1', 0xe0503a, 64);
     blob('bee1', 0xf2c032, 56);
     blob('dust_ph', 0xa8a29a, 48);
+    blob('frog_ph', 0x4fbf5a, 60);
+    blob('stinger_ph', 0x3b2a20, 40, (g, s) => {
+      g.fillStyle(0xf2c032).fillRect(0, s / 2 - 5, s * 0.6, 10);
+      g.fillStyle(COLORS.ink).fillTriangle(s * 0.55, s / 2 - 7, s, s / 2, s * 0.55, s / 2 + 7);
+    });
     blob('fish', 0x5fa8e8, 56);
     blob('clock', 0xe84a4a, 56);
     blob('yarn', 0xff8fc0, 56);

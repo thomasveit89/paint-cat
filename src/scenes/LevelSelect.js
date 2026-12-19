@@ -5,9 +5,9 @@ import { progress } from '../progress.js';
 import { keyHints } from '../ui.js';
 import { IS_TOUCH, button } from '../touch.js';
 
-const COLS = 5;
-const CARD_W = 288, CARD_H = 162;
-const GAP_X = 40, GAP_Y = 34;
+const COLS = 6;
+const CARD_W = 240, CARD_H = 135;
+const GAP_X = 36, GAP_Y = 30;
 
 const txt = (size, color = '#fff4e0', weight = '700') => ({
   fontFamily: FONT, fontStyle: weight, fontSize: size, color, stroke: '#3b2a20', strokeThickness: Math.max(4, size / 7),
@@ -24,7 +24,7 @@ export class LevelSelect extends Phaser.Scene {
     g.fillStyle(0x433128);
     for (let x = 0; x < W; x += 80) g.fillRect(x, 0, 40, H);
 
-    this.add.text(W / 2, 80, 'Choose a wall', txt(84)).setOrigin(0.5);
+    this.add.text(W / 2, 76, 'Choose a wall', txt(76)).setOrigin(0.5);
     if (IS_TOUCH) {
       this.add.text(W / 2, H - 48, 'Tap a wall to paint it', txt(34, '#fff4e0', '500')).setOrigin(0.5);
       button(this, 150, 80, '←  Back', () => this.back(), { w: 220, h: 84, size: 36, color: COLORS.coral });
@@ -38,7 +38,7 @@ export class LevelSelect extends Phaser.Scene {
 
     const gridW = COLS * CARD_W + (COLS - 1) * GAP_X;
     const x0 = (W - gridW) / 2 + CARD_W / 2;
-    const y0 = 165 + CARD_H / 2;
+    const y0 = 158 + CARD_H / 2;
     this.cards = [];
     for (let i = 0; i < LEVEL_COUNT; i++) {
       const col = i % COLS, row = Math.floor(i / COLS);
@@ -98,14 +98,16 @@ export class LevelSelect extends Phaser.Scene {
     img.setDisplaySize(CARD_W, CARD_H);
     c.add(img);
 
-    const band = this.add.rectangle(0, CARD_H / 2 - 20, CARD_W, 40, 0x1c1411, 0.72);
+    const band = this.add.rectangle(0, CARD_H / 2 - 18, CARD_W, 36, 0x1c1411, 0.72);
     c.add(band);
     const name = unlocked ? PAINTING_NAMES[(cfg.painting - 1) % PAINTING_NAMES.length] : '???';
-    c.add(this.add.text(-CARD_W / 2 + 12, CARD_H / 2 - 20, `${level}`, txt(26, '#ffe27a')).setOrigin(0, 0.5));
-    c.add(this.add.text(-CARD_W / 2 + 50, CARD_H / 2 - 20, name, txt(22, '#fff4e0', '500')).setOrigin(0, 0.5));
+    c.add(this.add.text(-CARD_W / 2 + 10, CARD_H / 2 - 18, `${level}`, txt(24, '#ffe27a')).setOrigin(0, 0.5));
+    const label = this.add.text(-CARD_W / 2 + 46, CARD_H / 2 - 18, name, txt(20, '#fff4e0', '500')).setOrigin(0, 0.5);
+    if (label.width > CARD_W - 54) label.setScale((CARD_W - 54) / label.width);
+    c.add(label);
 
     if (cfg.boss) {
-      const tag = this.add.text(CARD_W / 2 - 10, -CARD_H / 2 + 10, '👑 BOSS', txt(22, '#ff7a6b')).setOrigin(1, 0);
+      const tag = this.add.text(CARD_W / 2 - 10, -CARD_H / 2 + 10, '👑 BOSS', txt(20, '#ff7a6b')).setOrigin(1, 0);
       c.add(tag);
     }
 

@@ -159,6 +159,12 @@ class Audio {
         this.tone({ type: 'sine', f: 500, f2: 1300, dur: 0.1, vol: 0.18 });
         this.tone({ type: 'sine', f: 600, f2: 1500, t: 0.12, dur: 0.1, vol: 0.15 });
         break;
+      case 'sting':
+        for (let i = 0; i < 3; i++) this.tone({ type: 'square', f: 900 - i * 80, f2: 300, t: i * 0.05, dur: 0.12, vol: 0.09, filter: { f: 2600 } });
+        break;
+      case 'buzz':
+        this.tone({ type: 'sawtooth', f: 180, f2: 220, dur: 0.8, vol: 0.12, vibrato: 30, filter: { type: 'bandpass', f: 900, q: 2 } });
+        break;
       case 'squeak':
         for (let i = 0; i < 3; i++) this.tone({ type: 'square', f: 1500 + i * 200, f2: 2300 + i * 200, t: i * 0.1, dur: 0.08, vol: 0.08, filter: { f: 3500 } });
         break;

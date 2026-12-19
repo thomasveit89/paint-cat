@@ -6,11 +6,19 @@ import { audio } from './audio.js';
 export const BOSS_INFO = {
   vacuum: { kind: 'bossVacuum', name: 'King Vacuum', speed: 110 },
   rat: { kind: 'bossRat', name: 'The Rat King', speed: 130 },
+  bee: { kind: 'bossBee', name: 'The Queen Bee', speed: 125 },
+};
+
+const TEXTURES = {
+  vacuum: ['boss_vacuum', 'boss_vacuum_angry'],
+  rat: ['boss_rat', 'boss_rat_jump'],
+  bee: ['boss_bee', 'boss_bee_angry'],
 };
 
 // Bosses can't be squashed. Each runs a loop: roam -> telegraph (clearly shown) -> attack -> roam.
 //  King Vacuum: red face + aim line, then a straight charge. Every 3rd round it spits dust bunnies.
 //  Rat King:   red target circle on your wet line, then a leap with a shockwave. Every 3rd round it calls mice.
+//  Queen Bee:  hovers, shows three aim lines fanned at you, then fires three stingers. Every 3rd round she calls bees.
 export class Boss extends FieldVillain {
   constructor(scene, field, type, x, y, speedMul) {
     const info = BOSS_INFO[type];
@@ -28,8 +36,7 @@ export class Boss extends FieldVillain {
     this.lift = 0;
     this.fx = scene.add.graphics().setDepth(19);
     this.sprite.setDepth(22);
-    this.texIdle = info.kind === 'bossVacuum' ? 'boss_vacuum' : 'boss_rat';
-    this.texAct = info.kind === 'bossVacuum' ? 'boss_vacuum_angry' : 'boss_rat_jump';
+    [this.texIdle, this.texAct] = TEXTURES[type];
     if (!scene.textures.exists(this.texIdle)) this.texIdle = this.frames[0];
     if (!scene.textures.exists(this.texAct)) this.texAct = this.texIdle;
   }
@@ -44,7 +51,9 @@ export class Boss extends FieldVillain {
     if (frozen) { this.sprite.setPosition(this.x, this.y - this.lift); this.drawFx(); return; }
     this.t += dt;
     this.phaseT -= dt * (this.phase === 'roam' ? this.rage : 1);
-    if (this.type === 'vacuum') this.updateVacuum(dt); else this.updateRat(dt);
+    if (this.type === 'vacuum') this.updateVacuum(dt);
+    else if (this.type === 'bee') this.updateBee(dt);
+    else this.updateRat(dt);
     this.drawFx();
   }
 
@@ -129,6 +138,52 @@ export class Boss extends FieldVillain {
     }
   }
 
+  // ------------------------------------------------------------ Queen Bee
+  updateBee(dt) {
+    const p = this.scene.player;
+    switch (this.phase) {
+      case 'roam':
+        // lazy figure-of-eight drift
+        this.angle += Math.sin(this.t * 0.8 + this.turnPhase) * 1.3 * dt;
+        this.move(dt, this.roamSpeed);
+        if (this.phaseT <= 0) {
+          this.cycle++;
+          if (this.cycle % 3 === 0) this.setPhase('summon', 1);
+          else this.setPhase('aim', 1.3);
+        }
+        break;
+      case 'aim':
+        // follows you for a while, then the aim locks for the last moment so you can step aside
+        if (this.phaseT > 0.5) this.aim = Math.atan2(p.py - this.y, p.px - this.x);
+        this.sprite.setPosition(this.x + (Math.random() - 0.5) * 5, this.y - 10 + (Math.random() - 0.5) * 5);
+        if (this.phaseT <= 0) this.setPhase('fire', 0.6);
+        break;
+      case 'fire':
+        if (!this.fired) {
+          this.fired = true;
+          for (const da of [-0.32, 0, 0.32]) {
+            const a = this.aim + da;
+            this.scene.spawnStinger(this.x + Math.cos(a) * 80, this.y + Math.sin(a) * 80, a);
+          }
+          audio.play('sting');
+          this.scene.tweens.add({ targets: this.sprite, scale: this.baseScale * 0.9, duration: 90, yoyo: true });
+        }
+        this.animate(dt);
+        if (this.phaseT <= 0) { this.fired = false; this.setPhase('roam', 3.2 + Math.random() * 1.5); }
+        break;
+      case 'summon':
+        if (this.phaseT <= 0.5 && !this.summoned) {
+          this.summoned = true;
+          const minions = this.scene.villains.filter((v) => v.alive && v.minion && v.kind === 'bee').length;
+          for (let i = 0; i < Math.min(2, 4 - minions); i++) this.scene.spawnMinion('bee', this.x, this.y, 14);
+          audio.play('buzz');
+        }
+        this.animate(dt);
+        if (this.phaseT <= 0) { this.summoned = false; this.setPhase('roam', 3.5 + Math.random() * 1.5); }
+        break;
+    }
+  }
+
   pickLanding() {
     const p = this.scene.player;
     const f = this.field;
@@ -178,6 +233,7 @@ export class Boss extends FieldVillain {
   enter(p) {
     const sp = this.sprite;
     if (p === 'warn') { audio.play('bossWarn', 0); sp.setTexture(this.texAct); }
+    if (p === 'aim') { audio.play('bossWarn', 1); sp.setTexture(this.texAct); }
     if (p === 'charge') { audio.play('bossCharge'); this.scene.cameras.main.shake(200, 0.004); }
     if (p === 'spit') { sp.setTexture(this.texAct); this.scene.tweens.add({ targets: sp, scale: this.baseScale * 1.2, duration: 200, yoyo: true }); }
     if (p === 'roam') sp.setTexture(this.texIdle);
@@ -198,11 +254,15 @@ export class Boss extends FieldVillain {
 
   animate(dt) {
     const sp = this.sprite;
-    if (this.phase === 'warn' || this.phase === 'crouch') return; // shaking is handled in the phase
+    if (this.phase === 'warn' || this.phase === 'crouch' || this.phase === 'aim') return; // shaking is handled in the phase
     sp.setPosition(this.x, this.y - this.lift);
     if (this.type === 'vacuum') {
       sp.rotation = Math.sin(this.t * 2.5) * 0.06;
       sp.y += Math.sin(this.t * 5) * 3;
+    } else if (this.type === 'bee') {
+      // hovering: bobs up and down, leans into the flight direction
+      sp.y += -10 + Math.sin(this.t * 4) * 9;
+      sp.rotation = Math.cos(this.angle) * 0.12 + Math.sin(this.t * 2) * 0.04;
     } else {
       sp.setFlipX(Math.cos(this.angle) < 0);
       if (this.phase === 'roam') sp.y -= Math.abs(Math.sin(this.t * 7)) * 8;
@@ -236,7 +296,21 @@ export class Boss extends FieldVillain {
       g.lineBetween(this.target.x - 22, this.target.y, this.target.x + 22, this.target.y);
       g.lineBetween(this.target.x, this.target.y - 22, this.target.x, this.target.y + 22);
     }
-    if (this.type === 'rat') {
+    if (this.phase === 'aim' && this.aim !== undefined) {
+      // three dashed aim lines, fanned out; they blink faster once the aim is locked
+      const locked = this.phaseT <= 0.5;
+      const blink = 0.5 + 0.5 * Math.sin(t * (locked ? 40 : 22));
+      g.lineStyle(7, 0xffb000, 0.35 + blink * 0.55);
+      for (const da of [-0.32, 0, 0.32]) {
+        const a = this.aim + da, dash = 22;
+        for (let d = 90; d < 620; d += dash * 2) {
+          const ex = this.x + Math.cos(a) * (d + dash), ey = this.y + Math.sin(a) * (d + dash);
+          if (ex < FIELD_X || ey < FIELD_Y || ex > FIELD_X + COLS * CELL || ey > FIELD_Y + ROWS * CELL) break;
+          g.lineBetween(this.x + Math.cos(a) * d, this.y + Math.sin(a) * d, ex, ey);
+        }
+      }
+    }
+    if (this.type === 'rat' || this.type === 'bee') {
       // shadow on the wall
       const s = 1 - Math.min(0.5, this.lift / 400);
       g.fillStyle(0x000000, 0.18 * s).fillEllipse(this.x, this.y + 78, 130 * s, 36 * s);

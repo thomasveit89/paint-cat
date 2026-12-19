@@ -18,8 +18,9 @@ const SPRITES = {
   mouse_run1: 192, mouse_run2: 192, mouse_run3: 192, spider_walk1: 160, spider_walk2: 160,
   vacuum2: 208, crab1: 192, crab2: 192, bee1: 176, bee2: 176,
   boss_vacuum: 400, boss_vacuum_angry: 400, boss_rat: 400, boss_rat_jump: 400, dustbunny: 128,
+  frog_sit: 192, frog_jump: 192, boss_bee: 400, boss_bee_angry: 400, stinger: 112,
 };
-const WIDE = [...Array.from({ length: 20 }, (_, i) => 'paint' + (i + 1)), 'wall', 'title'];
+const WIDE = [...Array.from({ length: 30 }, (_, i) => 'paint' + (i + 1)), 'wall', 'title'];
 
 async function keySprite(file) {
   const { data, info } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
@@ -82,6 +83,8 @@ const GROUPS = [
   ['bee1', 'bee2'],
   ['boss_vacuum', 'boss_vacuum_angry'],
   ['boss_rat', 'boss_rat_jump'],
+  ['boss_bee', 'boss_bee_angry'],
+  ['frog_sit', 'frog_jump'],
 ];
 
 const files = fs.existsSync(RAW) ? fs.readdirSync(RAW) : [];

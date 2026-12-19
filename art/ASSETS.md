@@ -78,3 +78,30 @@ Use image_edit from the existing sprite so the character stays identical; only t
 45. icon.png – square 1:1 app icon, FULL BLEED (no white background, no transparency needed): the hero cat's head
     (as in cat_head.png, with the painter's cap) big and centered on a teal (#22b8b0) background with a few soft paint
     splashes, a cream paint stroke behind the head. Bold, simple, reads well at 60 px. No text.
+
+## Batch 10 – paintings for the new walls (16:9, full bleed, NO frame, NO text, vibrant, same cartoon style as paint1–20)
+Look at a few of art/raw/paint1.png … paint20.png first and match their style, colours and level of detail.
+They slot in between the original walls (see PAINTING_ORDER in src/config.js); until they exist the game draws a placeholder.
+46. paint21.png – lavender fields in summer: purple rows to the horizon, an old windmill, a cat carrying a flower basket. (wall 11)
+47. paint22.png – cozy bakery at morning: shelves of bread and pastries, warm sunlight through the window, a cat baker in a tall hat. (wall 13)
+48. paint23.png – pirate cove: a pirate ship in a turquoise bay, palm trees, a treasure map on the sand, a cat captain with a parrot. (wall 15)
+49. paint24.png – dino valley: friendly cartoon dinosaurs, giant ferns, a smoking volcano in the distance, a cat explorer in a safari hat. (wall 17)
+50. paint25.png – HONEY KINGDOM, the Queen Bee's boss wall: a giant golden beehive palace made of honeycomb, honey dripping,
+    huge flowers, little bees flying around, warm golden light. No queen bee in it (she is the boss sprite) and no cat. (wall 20)
+51. paint26.png – sunflower farm: red barn, sunflower field, cows and chickens, a cat driving a little tractor. (wall 21)
+52. paint27.png – Venice canals: colourful houses on the water, a stone bridge, a cat gondolier in a striped shirt. (wall 23)
+53. paint28.png – toy workshop: shelves of wooden toys, a toy train on a track, teddy bears, a cat toymaker with goggles. (wall 25)
+54. paint29.png – lantern festival at night: a river full of glowing paper lanterns, a pagoda, fireworks, a cat in a small boat. (wall 27)
+55. paint30.png – lighthouse in a storm: big waves, dark dramatic clouds, a bright beam of light, a cat keeper in a yellow raincoat at the window. (wall 29)
+
+## Batch 11 – new villain + third boss (sprites: pure white background, no shadow, no ground, no text, centered with margin, 1:1,
+same thick dark outlines and cartoon style as art/raw/mouse.png, bee1.png and boss_rat.png – use them as style references)
+56. frog_sit.png – a grumpy little green frog, side view facing RIGHT, sitting crouched and ready to jump, big eyes, smug frown.
+57. frog_jump.png – the SAME frog (image_edit from frog_sit.png) mid-leap: body stretched, hind legs extended back, front legs
+    reaching forward, mouth open. Same scale and same facing (RIGHT).
+58. boss_bee.png – THE QUEEN BEE: a big chubby queen bee, front view, hovering with wings spread, small golden crown, long eyelashes,
+    a haughty smug face, a little royal sash. Same style as bee1.png but clearly bigger and royal.
+59. boss_bee_angry.png – the SAME Queen Bee (image_edit from boss_bee.png), now furious with glowing RED eyes, body tilted forward,
+    her stinger pointing at the viewer, wings blurred – she is about to fire. Same size and position.
+60. stinger.png – a single small bee stinger dart flying to the RIGHT: dark sharp tip, a little yellow-black striped end, two short
+    speed lines behind it. Horizontal, centered.

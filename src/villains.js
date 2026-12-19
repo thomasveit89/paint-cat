@@ -1,4 +1,4 @@
-import { CLAIMED, OPEN } from './field.js';
+import { CLAIMED, OPEN, TRAIL } from './field.js';
 import { CELL, FIELD_X, FIELD_Y } from './config.js';
 
 const toCell = (px, py) => ({ cx: Math.floor((px - FIELD_X) / CELL), cy: Math.floor((py - FIELD_Y) / CELL) });
@@ -12,8 +12,11 @@ export const KINDS = {
   bee:    { frames: ['bee1', 'bee2'], fallback: 'bee1', size: 74, r: 24, fps: 20 },
   spider: { frames: ['spider_walk1', 'spider_walk2'], fallback: 'spider', size: 62, r: 18, fps: 10 },
   dust:   { frames: ['dustbunny'], fallback: 'dust_ph', size: 54, r: 18, fps: 0 },
+  frog:   { frames: ['frog_sit'], fallback: 'frog_ph', size: 80, r: 26, fps: 0 },
+  stinger: { frames: ['stinger'], fallback: 'stinger_ph', size: 56, r: 14, fps: 0 },
   bossVacuum: { frames: ['boss_vacuum'], fallback: 'vacuum2', size: 230, r: 84, fps: 0 },
   bossRat:    { frames: ['boss_rat'], fallback: 'mouse', size: 230, r: 70, fps: 0 },
+  bossBee:    { frames: ['boss_bee'], fallback: 'bee1', size: 230, r: 70, fps: 0 },
 };
 
 function framesFor(scene, kind) {
@@ -29,6 +32,9 @@ function framesFor(scene, kind) {
 //   vacuum – smooth wandering curves
 //   crab   – only moves straight left/right or up/down, switches axis on a fixed beat
 //   bee    – flies straight but in a wavy line
+//   frog   – sits, crouches (a landing mark shows where), then leaps. Harmless in the air, so it can
+//            jump over the wet line, but it never jumps across paint
+//   stinger – the Queen Bee's dart: flies straight and pops on anything painted
 export class FieldVillain {
   constructor(scene, field, kind, x, y, speed, rng) {
     this.scene = scene; this.field = field; this.kind = kind;
@@ -51,6 +57,13 @@ export class FieldVillain {
     this.baseScale = this.def.size / Math.max(this.sprite.width, this.sprite.height);
     this.sprite.setScale(this.baseScale);
     this.spins = kind === 'vacuum' && this.frames[0] === 'vacuum';
+    if (kind === 'frog') {
+      this.hop = 'sit';
+      this.hopT = 0.8 + rng() * 1.2;
+      this.lift = 0;
+      this.mark = scene.add.graphics().setDepth(19);
+      this.texJump = scene.textures.exists('frog_jump') ? 'frog_jump' : this.frames[0];
+    }
   }
 
   blocked(px, py) {
@@ -59,9 +72,11 @@ export class FieldVillain {
   }
 
   update(dt, frozen) {
-    if (!this.alive) return;
+    if (!this.alive) { this.mark?.clear(); return; }
     this.t += dt;
+    if (this.kind === 'frog') return this.updateFrog(dt, frozen);
     if (frozen) { this.sprite.setPosition(this.x, this.y); return; }
+    if (this.kind === 'stinger') return this.updateStinger(dt);
 
     let speed = this.baseSpeed;
     let wobble = 0;
@@ -147,6 +162,101 @@ export class FieldVillain {
     }
   }
 
+  // ------------------------------------------------------------ frog
+  updateFrog(dt, frozen) {
+    const sp = this.sprite;
+    const m = this.mark; m.clear();
+    if (this.scene.state !== 'play' && this.hop !== 'leap') { sp.setPosition(this.x, this.y); return; }
+    if (!frozen) this.hopT -= dt;
+    if (this.hop === 'sit') {
+      sp.setPosition(this.x, this.y + Math.sin(this.t * 3) * 1.5);
+      sp.setScale(this.baseScale * (1 + Math.sin(this.t * 3) * 0.03), this.baseScale * (1 - Math.sin(this.t * 3) * 0.03));
+      if (this.hopT <= 0) {
+        this.target = this.pickHop();
+        if (this.target) { this.hop = 'crouch'; this.hopT = 0.55; sp.setFlipX(this.target.x < this.x); }
+        else this.hopT = 0.5;
+      }
+    } else if (this.hop === 'crouch') {
+      const k = 1 - this.hopT / 0.55;
+      sp.setPosition(this.x + (Math.random() - 0.5) * 3 * k, this.y + 6 * k);
+      sp.setScale(this.baseScale * (1 + 0.18 * k), this.baseScale * (1 - 0.25 * k));
+      this.drawMark(k);
+      if (this.hopT <= 0) {
+        this.hop = 'leap'; this.hopDur = 0.6 / Math.max(1, this.speedMul || 1) ** 0.5; this.hopT = this.hopDur;
+        this.from = { x: this.x, y: this.y };
+        this.airborne = true;
+        sp.setTexture(this.texJump);
+        sp.setScale(this.baseScale);
+      }
+    } else if (this.hop === 'leap') {
+      if (frozen && this.scene.state === 'play') { this.drawMark(1); sp.setPosition(this.x, this.y - this.lift); return; }
+      const k = Math.min(1, 1 - this.hopT / this.hopDur);
+      this.x = this.from.x + (this.target.x - this.from.x) * k;
+      this.y = this.from.y + (this.target.y - this.from.y) * k;
+      this.lift = Math.sin(Math.PI * k) * 90;
+      sp.setPosition(this.x, this.y - this.lift).setScale(this.baseScale * (1 + this.lift / 450));
+      sp.rotation = (sp.flipX ? 1 : -1) * Math.cos(Math.PI * k) * 0.35;
+      // shadow under the frog in the air
+      m.fillStyle(0x000000, 0.16).fillEllipse(this.x, this.y + 22, 60 * (1 - this.lift / 250), 18 * (1 - this.lift / 250));
+      this.drawMark(1);
+      if (k >= 1) {
+        this.hop = 'sit'; this.hopT = (1.2 + Math.random() * 0.8) / (this.speedMul || 1);
+        this.airborne = false; this.lift = 0; sp.rotation = 0;
+        sp.setTexture(this.frames[0]);
+        this.bump();
+        this.scene.dust?.emitParticleAt(this.x, this.y + 20, 6);
+        if (this.blocked(this.x, this.y)) this.relocate();
+      }
+    }
+  }
+
+  drawMark(k) {
+    const { x, y } = this.target;
+    const r = 30;
+    this.mark.fillStyle(0x3fae4a, 0.12 + 0.18 * k).fillCircle(x, y, r);
+    this.mark.lineStyle(4, 0x2b7a33, 0.4 + 0.5 * k).strokeCircle(x, y, r * (0.5 + 0.5 * k));
+  }
+
+  // a spot about one hop away that is bare wall, reached without crossing paint (the wet line is fine)
+  pickHop() {
+    const f = this.field;
+    const dist = 230 * (this.speedMul || 1);
+    const okCell = (px, py) => { const { cx, cy } = toCell(px, py); const v = f.get(cx, cy); return v === OPEN || v === TRAIL; };
+    for (const scale of [1, 0.7, 0.45]) {
+      const a0 = Math.random() * Math.PI * 2;
+      for (let i = 0; i < 8; i++) {
+        const a = a0 + (i * Math.PI) / 4;
+        const d = dist * scale;
+        const tx = this.x + Math.cos(a) * d, ty = this.y + Math.sin(a) * d;
+        let ok = true;
+        for (let s = CELL / 2; s <= d && ok; s += CELL / 2) ok = okCell(this.x + Math.cos(a) * s, this.y + Math.sin(a) * s);
+        if (!ok) continue;
+        // land on bare wall with a little room around
+        const r = this.r * 0.8;
+        const room = [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].every(([ox, oy]) => {
+          const { cx, cy } = toCell(tx + ox, ty + oy); return f.get(cx, cy) === OPEN;
+        });
+        if (room) return { x: tx, y: ty };
+      }
+    }
+    return null;
+  }
+
+  // ------------------------------------------------------------ stinger
+  updateStinger(dt) {
+    this.x += Math.cos(this.angle) * this.baseSpeed * dt;
+    this.y += Math.sin(this.angle) * this.baseSpeed * dt;
+    const sp = this.sprite;
+    sp.setPosition(this.x, this.y).setRotation(this.angle);
+    if (this.blocked(this.x + Math.cos(this.angle) * 14, this.y + Math.sin(this.angle) * 14)) this.pop();
+  }
+
+  pop() {
+    this.alive = false;
+    this.scene.dust?.emitParticleAt(this.x, this.y, 8);
+    this.scene.tweens.add({ targets: this.sprite, scale: 0, alpha: 0, duration: 150, onComplete: () => this.sprite.destroy() });
+  }
+
   bump() {
     this.scene.tweens.add({ targets: this.sprite, scaleX: this.baseScale * 1.2, scaleY: this.baseScale * 0.85, duration: 60, yoyo: true });
   }
@@ -158,7 +268,8 @@ export class FieldVillain {
     this.y = FIELD_Y + c.y * CELL + CELL / 2;
   }
 
-  cell() { return toCell(this.x, this.y); }
+  // a frog in the air already counts as being where it lands
+  cell() { return this.airborne && this.target ? toCell(this.target.x, this.target.y) : toCell(this.x, this.y); }
 
   touchesTrail(isTrail) {
     const r = this.r * 0.7;
@@ -172,7 +283,7 @@ export class FieldVillain {
     return false;
   }
 
-  destroy() { this.alive = false; this.sprite.destroy(); }
+  destroy() { this.alive = false; this.mark?.destroy(); this.sprite.destroy(); }
 }
 
 // The spider crawls along painted borders, so hiding on the edge isn't always safe.

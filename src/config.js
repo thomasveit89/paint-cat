@@ -48,10 +48,21 @@ export const PAINTING_NAMES = [
   'Northern Lights',
   'Neon City',
   'The Cheese Throne',
+  'Lavender Fields',
+  'Morning Bakery',
+  'Pirate Cove',
+  'Dino Valley',
+  'Honey Kingdom',
+  'Sunflower Farm',
+  'Venice Canals',
+  'Toy Workshop',
+  'Lantern Festival',
+  'Lighthouse Storm',
 ];
 
-// Villains per level: a gentle ramp. One new thing at a time, each new villain type first appears
-// alongside few others. Boss walls at 10 and 20. After 20 it loops with more and faster pests.
+// Villains per level: a gentle ramp over 30 walls. One new thing at a time, each new villain type
+// first appears alongside few others, then gets a couple of walls to practice before the next one.
+// Boss walls at 10, 20 and 30. After 30 it loops with more and faster pests.
 const LEVELS = [
   { mouse: 1 },                                              // 1
   { mouse: 2 },                                              // 2
@@ -59,21 +70,44 @@ const LEVELS = [
   { mouse: 2, vacuum: 1 },                                   // 4
   { mouse: 1, spider: 1 },                                   // 5  new: border spider
   { mouse: 2, spider: 1 },                                   // 6
-  { mouse: 1, bee: 1, spider: 1 },                           // 7  new: bee
-  { mouse: 2, vacuum: 1, spider: 1 },                        // 8
-  { mouse: 1, crab: 1, vacuum: 1, spider: 1 },               // 9  new: crab
+  { mouse: 1, vacuum: 1, spider: 1 },                        // 7
+  { mouse: 1, bee: 1, spider: 1 },                           // 8  new: bee
+  { mouse: 2, bee: 1, spider: 1 },                           // 9
   { boss: 'vacuum', spider: 1 },                             // 10 BOSS: King Vacuum
-  { mouse: 2, crab: 1, spider: 1 },                          // 11
-  { dasher: 1, mouse: 1, vacuum: 1, spider: 1 },             // 12 new: dasher
-  { bee: 2, mouse: 1, spider: 1 },                           // 13
-  { crab: 2, dasher: 1, spider: 1 },                         // 14
-  { mouse: 2, bee: 1, vacuum: 1, spider: 1 },                // 15
-  { dasher: 1, crab: 1, bee: 1, vacuum: 1, spider: 1 },      // 16
-  { mouse: 2, dasher: 1, bee: 1, spider: 2 },                // 17
-  { crab: 2, bee: 1, vacuum: 1, dasher: 1, spider: 2 },      // 18
-  { mouse: 2, dasher: 1, bee: 1, crab: 1, vacuum: 1, spider: 2 }, // 19
-  { boss: 'rat', bee: 1, spider: 1 },                        // 20 BOSS: The Rat King
+  { mouse: 1, crab: 1, spider: 1 },                          // 11 new: crab
+  { mouse: 1, crab: 1, vacuum: 1, spider: 1 },               // 12
+  { mouse: 2, crab: 1, bee: 1, spider: 1 },                  // 13
+  { dasher: 1, mouse: 1, spider: 1 },                        // 14 new: dasher
+  { dasher: 1, mouse: 1, vacuum: 1, spider: 1 },             // 15
+  { crab: 2, dasher: 1, spider: 1 },                         // 16
+  { bee: 2, mouse: 1, spider: 1 },                           // 17
+  { mouse: 2, bee: 1, vacuum: 1, spider: 1 },                // 18
+  { dasher: 1, crab: 1, bee: 1, vacuum: 1, spider: 1 },      // 19
+  { boss: 'bee', spider: 1 },                                // 20 BOSS: The Queen Bee
+  { frog: 1, mouse: 1, spider: 1 },                          // 21 new: frog
+  { frog: 1, mouse: 2, spider: 1 },                          // 22
+  { frog: 1, crab: 1, bee: 1, spider: 2 },                   // 23 new: a second spider
+  { frog: 2, dasher: 1, spider: 1 },                         // 24
+  { mouse: 2, dasher: 1, bee: 1, spider: 2 },                // 25
+  { frog: 1, crab: 2, bee: 1, spider: 2 },                   // 26
+  { crab: 2, bee: 1, vacuum: 1, dasher: 1, spider: 2 },      // 27
+  { frog: 2, mouse: 2, dasher: 1, spider: 2 },               // 28
+  { mouse: 2, dasher: 1, bee: 1, crab: 1, frog: 1, spider: 2 }, // 29
+  { boss: 'rat', bee: 1, spider: 1 },                        // 30 BOSS: The Rat King
 ];
+
+// Which painting (paintN.jpg, PAINTING_NAMES[N-1]) each level reveals. Walls 1–10 are the original ones;
+// the new paintings 21–30 sit between the original 11–20. Honey Kingdom is the Queen Bee's wall,
+// the Cheese Throne stays with the Rat King.
+const PAINTING_ORDER = [
+  1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
+  21, 11, 22, 12, 23, 13, 24, 14, 15, 25,
+  26, 16, 27, 17, 28, 18, 29, 19, 30, 20,
+];
+
+// Where each of the original 20 levels went in the 30-level list (to carry over saved progress).
+export const OLD_TO_NEW_LEVEL = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 18, 19, 22, 24, 26, 28, 30];
+
 export const LEVEL_COUNT = LEVELS.length;
 
 export function levelConfig(n) {
@@ -83,8 +117,8 @@ export function levelConfig(n) {
     cfg.mouse = (cfg.mouse || 0) + loop;
     cfg.bee = (cfg.bee || 0) + Math.floor(loop / 2);
   }
-  // starts a bit slower than before and ramps gently: L1 0.85, L10 ~1.12, L20 ~1.42
-  cfg.speedMul = Math.min(1.6, 0.85 + (n - 1) * 0.03);
-  cfg.painting = ((n - 1) % PAINTING_NAMES.length) + 1;
+  // starts slow and ramps gently: L1 0.85, L10 ~1.03, L20 ~1.23, L30 ~1.43
+  cfg.speedMul = Math.min(1.6, 0.85 + (n - 1) * 0.02);
+  cfg.painting = PAINTING_ORDER[(n - 1) % LEVELS.length];
   return cfg;
 }
