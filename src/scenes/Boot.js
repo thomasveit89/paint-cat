@@ -51,6 +51,7 @@ export class Boot extends Phaser.Scene {
     blob('bee1', 0xf2c032, 56);
     blob('dust_ph', 0xa8a29a, 48);
     blob('frog_ph', 0x4fbf5a, 60);
+    blob('dog_ph', 0xb07a4a, 64);
     blob('stinger_ph', 0x3b2a20, 40, (g, s) => {
       g.fillStyle(0xf2c032).fillRect(0, s / 2 - 5, s * 0.6, 10);
       g.fillStyle(COLORS.ink).fillTriangle(s * 0.55, s / 2 - 7, s, s / 2, s * 0.55, s / 2 + 7);

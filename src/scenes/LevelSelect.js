@@ -5,9 +5,9 @@ import { progress } from '../progress.js';
 import { keyHints } from '../ui.js';
 import { IS_TOUCH, button } from '../touch.js';
 
-const COLS = 6;
-const CARD_W = 240, CARD_H = 135;
-const GAP_X = 36, GAP_Y = 30;
+const COLS = 8;
+const CARD_W = 210, CARD_H = 118;
+const GAP_X = 22, GAP_Y = 32;
 
 const txt = (size, color = '#fff4e0', weight = '700') => ({
   fontFamily: FONT, fontStyle: weight, fontSize: size, color, stroke: '#3b2a20', strokeThickness: Math.max(4, size / 7),
@@ -38,7 +38,7 @@ export class LevelSelect extends Phaser.Scene {
 
     const gridW = COLS * CARD_W + (COLS - 1) * GAP_X;
     const x0 = (W - gridW) / 2 + CARD_W / 2;
-    const y0 = 158 + CARD_H / 2;
+    const y0 = 172 + CARD_H / 2;
     this.cards = [];
     for (let i = 0; i < LEVEL_COUNT; i++) {
       const col = i % COLS, row = Math.floor(i / COLS);

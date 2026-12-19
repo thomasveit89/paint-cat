@@ -241,7 +241,7 @@ export class Game extends Phaser.Scene {
       avoid.push({ cx: c.x, cy: c.y });
       this.villains.push(v);
     };
-    const speeds = { mouse: 200, dasher: 150, vacuum: 150, crab: 170, bee: 170, frog: 0 };
+    const speeds = { mouse: 200, dasher: 150, vacuum: 150, crab: 170, bee: 170, frog: 0, dog: 112 };
     for (const [kind, speed] of Object.entries(speeds))
       for (let i = 0; i < (this.cfg[kind] || 0); i++) add(kind, speed);
     this.spiders = [];
@@ -590,7 +590,7 @@ export class Game extends Phaser.Scene {
   }
 
   spawnMinion(kind, x, y, life) {
-    const speeds = { dust: 210, mouse: 200, bee: 170 };
+    const speeds = { dust: 210, mouse: 200, bee: 170, puppy: 135 };
     const v = new FieldVillain(this, this.field, kind, x, y, (speeds[kind] || 180) * this.cfg.speedMul, Math.random);
     v.minion = true;
     v.speedMul = this.cfg.speedMul;
@@ -628,6 +628,30 @@ export class Game extends Phaser.Scene {
       for (let cx = c0x; cx <= c1x; cx++) {
         if (this.field.get(cx, cy) !== TRAIL) continue;
         if (Math.hypot(FIELD_X + cx * CELL + 5 - x, FIELD_Y + cy * CELL + 5 - y) < r) return this.die('trailHit', { x: FIELD_X + cx * CELL + 5, y: FIELD_Y + cy * CELL + 5 });
+      }
+  }
+
+  // the Bulldog's bark: everything in the cone (cat on its wet line, or the line itself) is hit
+  bossCone(x, y, a, r, half) {
+    audio.play('bark');
+    this.cameras.main.shake(220, 0.01);
+    if (this.state !== 'play' || this.invuln > 0) return;
+    const p = this.player;
+    if (p.mode !== 'drawing') return;
+    const inCone = (px, py) => {
+      const d = Math.hypot(px - x, py - y);
+      if (d > r) return false;
+      const da = Math.atan2(py - y, px - x) - a;
+      return Math.abs(Math.atan2(Math.sin(da), Math.cos(da))) < half || d < 60;
+    };
+    if (inCone(p.px, p.py)) return this.die('villain');
+    const c0x = Math.floor((x - r - FIELD_X) / CELL), c1x = Math.floor((x + r - FIELD_X) / CELL);
+    const c0y = Math.floor((y - r - FIELD_Y) / CELL), c1y = Math.floor((y + r - FIELD_Y) / CELL);
+    for (let cy = c0y; cy <= c1y; cy++)
+      for (let cx = c0x; cx <= c1x; cx++) {
+        if (this.field.get(cx, cy) !== TRAIL) continue;
+        const px = FIELD_X + cx * CELL + 5, py = FIELD_Y + cy * CELL + 5;
+        if (inCone(px, py)) return this.die('trailHit', { x: px, y: py });
       }
   }
 
@@ -807,7 +831,7 @@ export class Game extends Phaser.Scene {
     const boss = this.boss;
     // milestone messages
     let milestone = null;
-    if (this.level % LEVEL_COUNT === 0) milestone = 'You beat all three bosses! The pests are back… and faster.';
+    if (this.level % LEVEL_COUNT === 0) milestone = 'You beat all four bosses! The pests are back… and faster.';
     else if (this.level % LEVEL_COUNT === LEVEL_COUNT / 2) milestone = `Halfway there! ${LEVEL_COUNT / 2} more walls, trickier pests ahead.`;
     this.time.delayedCall(boss ? 2000 : 900, () => {
       const panel = this.add.graphics().setDepth(99);

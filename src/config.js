@@ -58,11 +58,21 @@ export const PAINTING_NAMES = [
   'Toy Workshop',
   'Lantern Festival',
   'Lighthouse Storm',
+  'Pyramid Sunset',
+  'Mushroom Forest',
+  'Greek Island',
+  'Steam Train',
+  'Savanna Safari',
+  'Cozy Library',
+  'Wild West',
+  'Rainy Market',
+  'Moon Picnic',
+  'Bone Palace',
 ];
 
 // Villains per level: a gentle ramp over 30 walls. One new thing at a time, each new villain type
 // first appears alongside few others, then gets a couple of walls to practice before the next one.
-// Boss walls at 10, 20 and 30. After 30 it loops with more and faster pests.
+// Boss walls at 10, 20, 30 and 40. After 40 it loops with more and faster pests.
 const LEVELS = [
   { mouse: 1 },                                              // 1
   { mouse: 2 },                                              // 2
@@ -94,6 +104,16 @@ const LEVELS = [
   { frog: 2, mouse: 2, dasher: 1, spider: 2 },               // 28
   { mouse: 2, dasher: 1, bee: 1, crab: 1, frog: 1, spider: 2 }, // 29
   { boss: 'rat', bee: 1, spider: 1 },                        // 30 BOSS: The Rat King
+  { dog: 1, mouse: 1, spider: 1 },                           // 31 new: dog (chases the cat)
+  { dog: 1, crab: 1, spider: 1 },                            // 32
+  { dog: 1, frog: 1, bee: 1, spider: 1 },                    // 33
+  { dog: 1, mouse: 2, vacuum: 1, spider: 2 },                // 34
+  { dog: 2, spider: 1 },                                     // 35 two dogs
+  { dog: 1, dasher: 1, crab: 1, bee: 1, spider: 2 },         // 36
+  { dog: 1, frog: 2, mouse: 2, spider: 2 },                  // 37
+  { dog: 2, bee: 1, crab: 1, dasher: 1, spider: 2 },         // 38
+  { dog: 2, mouse: 2, frog: 1, bee: 1, vacuum: 1, spider: 2 }, // 39
+  { boss: 'dog', bee: 1, spider: 2 },                        // 40 BOSS: The Big Bulldog
 ];
 
 // Which painting (paintN.jpg, PAINTING_NAMES[N-1]) each level reveals. Walls 1–10 are the original ones;
@@ -103,6 +123,7 @@ const PAINTING_ORDER = [
   1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
   21, 11, 22, 12, 23, 13, 24, 14, 15, 25,
   26, 16, 27, 17, 28, 18, 29, 19, 30, 20,
+  31, 32, 33, 34, 35, 36, 37, 38, 39, 40,
 ];
 
 // Where each of the original 20 levels went in the 30-level list (to carry over saved progress).
@@ -117,8 +138,8 @@ export function levelConfig(n) {
     cfg.mouse = (cfg.mouse || 0) + loop;
     cfg.bee = (cfg.bee || 0) + Math.floor(loop / 2);
   }
-  // starts slow and ramps gently: L1 0.85, L10 ~1.03, L20 ~1.23, L30 ~1.43
-  cfg.speedMul = Math.min(1.6, 0.85 + (n - 1) * 0.02);
+  // starts slow and ramps gently: L1 0.85, L10 ~1.03, L20 ~1.23, L30 ~1.43, then slower: L40 ~1.55
+  cfg.speedMul = Math.min(1.65, n <= 30 ? 0.85 + (n - 1) * 0.02 : 1.43 + (n - 30) * 0.012);
   cfg.painting = PAINTING_ORDER[(n - 1) % LEVELS.length];
   return cfg;
 }

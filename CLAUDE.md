@@ -30,10 +30,11 @@ features, controls and the project layout; this file covers how we work on it.
 - After processing, look at the results (make a contact sheet with sharp into the scratchpad) and in the game.
 
 ## Game design conventions
-- `src/config.js` holds the 30 levels (`LEVELS`), which painting each level shows (`PAINTING_ORDER`), and `PAINTING_NAMES`
-  (indexed by painting number, not level). After 30 it loops with more mice/bees.
+- `src/config.js` holds the 40 levels (`LEVELS`), which painting each level shows (`PAINTING_ORDER`), and `PAINTING_NAMES`
+  (indexed by painting number, not level). After 40 it loops with more mice/bees.
 - Difficulty ramp: one new villain type at a time, introduced next to few others, then a couple of practice walls.
-  Bosses on walls 10 (King Vacuum), 20 (The Queen Bee), 30 (The Rat King). Speed ramps via `speedMul` in `levelConfig`.
+  Bosses on walls 10 (King Vacuum), 20 (The Queen Bee), 30 (The Rat King), 40 (The Big Bulldog).
+  New walls are appended after the last one so existing saves keep working (no migration needed). Speed ramps via `speedMul` in `levelConfig`.
 - Every attack is telegraphed (aim lines, target circles, landing marks) so deaths feel fair.
 - Villains: `src/villains.js` (`KINDS` table + movement per kind; `airborne` villains don't collide; `projectile`
   ones don't block captures). Bosses: `src/boss.js` (roam → telegraph → attack loop, `BOSS_INFO` + `TEXTURES`).
@@ -47,7 +48,7 @@ features, controls and the project layout; this file covers how we work on it.
   then after the intro (~5 s) `G.scene.getScene('Game').invuln = 999` to watch without dying.
 - URL flags: `?touch` (phone layout), `?touch&ios` (iPhone install popup). `CATNIP` on level select unlocks all walls.
 - Testing writes `paintcat.*` keys to localStorage: remove them afterwards, and close tabs / stop servers you started.
-- Phones play in landscape; check the 1920×1080 layout still fits (level select is a 6 × 5 grid).
+- Phones play in landscape; check the 1920×1080 layout still fits (level select is an 8 × 5 grid).
 - Mobile scaling: `#game` (index.html) is a fixed box inside the safe-area insets and Phaser FITs into it;
   `src/viewport.js` blocks page zoom (iOS ignores `user-scalable=no`), undoes zoom, and re-measures after rotation.
   All controls are drawn in the canvas, so no DOM element may rely on native taps/double taps.

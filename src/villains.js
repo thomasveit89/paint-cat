@@ -12,11 +12,14 @@ export const KINDS = {
   bee:    { frames: ['bee1', 'bee2'], fallback: 'bee1', size: 74, r: 24, fps: 20 },
   spider: { frames: ['spider_walk1', 'spider_walk2'], fallback: 'spider', size: 62, r: 18, fps: 10 },
   dust:   { frames: ['dustbunny'], fallback: 'dust_ph', size: 54, r: 18, fps: 0 },
+  dog:    { frames: ['dog_run1', 'dog_run2'], fallback: 'dog_ph', size: 92, r: 28, fps: 9 },
+  puppy:  { frames: ['dog_run1', 'dog_run2'], fallback: 'dog_ph', size: 64, r: 20, fps: 13 },
   frog:   { frames: ['frog_sit'], fallback: 'frog_ph', size: 80, r: 26, fps: 0 },
   stinger: { frames: ['stinger'], fallback: 'stinger_ph', size: 56, r: 14, fps: 0 },
   bossVacuum: { frames: ['boss_vacuum'], fallback: 'vacuum2', size: 230, r: 84, fps: 0 },
   bossRat:    { frames: ['boss_rat'], fallback: 'mouse', size: 230, r: 70, fps: 0 },
   bossBee:    { frames: ['boss_bee'], fallback: 'bee1', size: 230, r: 70, fps: 0 },
+  bossDog:    { frames: ['boss_dog'], fallback: 'dog_ph', size: 240, r: 76, fps: 0 },
 };
 
 function framesFor(scene, kind) {
@@ -34,6 +37,8 @@ function framesFor(scene, kind) {
 //   bee    – flies straight but in a wavy line
 //   frog   – sits, crouches (a landing mark shows where), then leaps. Harmless in the air, so it can
 //            jump over the wet line, but it never jumps across paint
+//   dog    – chases the cat: steers toward it, but turns slowly and stops to sniff every few seconds
+//   puppy  – the Bulldog's minion: a small, quicker-turning dog that never stops
 //   stinger – the Queen Bee's dart: flies straight and pops on anything painted
 export class FieldVillain {
   constructor(scene, field, kind, x, y, speed, rng) {
@@ -49,6 +54,7 @@ export class FieldVillain {
     this.t = rng() * 10;
     this.turnPhase = rng() * Math.PI * 2;
     this.crabTimer = 2 + rng() * 1.5;
+    this.sniffT = 2.5 + rng() * 2;
     this.alive = true;
 
     this.frames = framesFor(scene, kind);
@@ -104,6 +110,21 @@ export class FieldVillain {
       case 'bee':
         wobble = Math.cos(this.t * 5 + this.turnPhase) * 160;
         break;
+      case 'dog':
+      case 'puppy': {
+        const dog = this.kind === 'dog';
+        if (dog) {
+          this.sniffT -= dt;
+          if (this.sniffT < 0) {
+            // sniffing: stands still for a moment, a window to slip past
+            speed = 0;
+            if (this.sniffT < -0.9) this.sniffT = 2.6 + Math.random() * 1.2;
+            break;
+          }
+        }
+        this.steerTo(this.scene.player.px, this.scene.player.py, dog ? 1.1 : 1.6, dt);
+        break;
+      }
       default:
         break;
     }
@@ -155,11 +176,19 @@ export class FieldVillain {
         sp.setFlipX(facingLeft);
         sp.rotation = Math.sin(this.t * 5) * 0.2;
         break;
-      default: // mice
+      default: // mice and dogs
         sp.setFlipX(facingLeft);
+        if (speed === 0 && this.kind === 'dog') { sp.rotation = Math.sin(this.t * 22) * 0.06; sp.y = this.y + 4; break; }
         sp.rotation = (facingLeft ? -1 : 1) * Math.atan2(this.vy, Math.abs(this.vx)) * 0.35;
         if (this.frames.length === 1) { sp.rotation += Math.sin(this.t * 18) * 0.08; sp.y = this.y + Math.abs(Math.sin(this.t * 14)) * -4; }
     }
+  }
+
+  // turn toward a point, at most `rate` radians per second
+  steerTo(x, y, rate, dt) {
+    const want = Math.atan2(y - this.y, x - this.x);
+    const diff = Math.atan2(Math.sin(want - this.angle), Math.cos(want - this.angle));
+    this.angle += Math.max(-rate * dt, Math.min(rate * dt, diff));
   }
 
   // ------------------------------------------------------------ frog
@@ -258,6 +287,9 @@ export class FieldVillain {
   }
 
   bump() {
+    // chasers press against edges every frame: squish at most a few times a second
+    if (this.t - (this.lastBump ?? -1) < 0.35) return;
+    this.lastBump = this.t;
     this.scene.tweens.add({ targets: this.sprite, scaleX: this.baseScale * 1.2, scaleY: this.baseScale * 0.85, duration: 60, yoyo: true });
   }
 

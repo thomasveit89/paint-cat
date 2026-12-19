@@ -3,16 +3,16 @@
 ### ▶ Play now: **[thomasveit89.github.io/paint-cat](https://thomasveit89.github.io/paint-cat/)**
 
 A cozy territory-capture game for the browser. A chubby painter cat rolls paint across a bare wall,
-and every area you close off reveals a piece of a hidden painting. Mice, a robot vacuum, crabs, bees, a leaping frog and a
+and every area you close off reveals a piece of a hidden painting. Mice, a robot vacuum, crabs, bees, a leaping frog, a cat-chasing dog and a
 border-crawling spider try to bump into the cat or its wet paint line. Paint **75% of the wall** to finish it.
 
 Works on desktop, tablets and phones.
 
 ## Features
 
-- **30 walls**, each with its own painting: from Sunny Meadow and Lavender Fields to Lighthouse Storm and the Cheese Throne
+- **40 walls**, each with its own painting: from Sunny Meadow and Lavender Fields to Moon Picnic and the Bone Palace
 - **A gentle difficulty ramp**: one villain at first, new pest types are introduced one at a time
-- **Boss walls** on level 10 (👑 King Vacuum: telegraphed charges, dust bunnies), level 20 (👑 The Queen Bee: fires fans of stingers, calls in bees) and level 30 (👑 The Rat King: leaps onto your wet line with a shockwave, calls in mice)
+- **Boss walls** on level 10 (👑 King Vacuum: telegraphed charges, dust bunnies), level 20 (👑 The Queen Bee: fires fans of stingers, calls in bees), level 30 (👑 The Rat King: leaps onto your wet line with a shockwave, calls in mice) and level 40 (👑 The Big Bulldog: barks a cone at your wet line, calls in puppies)
 - **Power-ups**: 🐟 fish (speed), ⏰ clock (freeze the pests), 🧶 yarn (one-hit shield), ❤️ heart (extra life)
 - **Squash bonus**: trap a pest in a small pocket and it gets flattened
 - **Level select** with saved progress: walls unlock as you reach them, finished ones get a ✓
@@ -65,8 +65,8 @@ src/
   config.js          layout, levels, painting names, tuning
   field.js           the wall grid: capturing areas, squashing pests
   player.js          the cat: border running, cutting, input buffering
-  villains.js        mice, dasher, vacuum, crab, bee, frog, border spider
-  boss.js            King Vacuum, the Queen Bee and the Rat King
+  villains.js        mice, dasher, vacuum, crab, bee, frog, dog, border spider
+  boss.js            King Vacuum, the Queen Bee, the Rat King and the Big Bulldog
   audio.js           synthesized sound effects and music
   progress.js        saved progress (localStorage)
   touch.js / ui.js   swipe input, buttons, keycap hints

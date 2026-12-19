@@ -1,5 +1,5 @@
 import { FieldVillain } from './villains.js';
-import { CELL, FIELD_X, FIELD_Y, COLS, ROWS } from './config.js';
+import { CELL, FIELD_X, FIELD_Y, FIELD_W, FIELD_H, COLS, ROWS } from './config.js';
 import { OPEN, TRAIL } from './field.js';
 import { audio } from './audio.js';
 
@@ -7,18 +7,25 @@ export const BOSS_INFO = {
   vacuum: { kind: 'bossVacuum', name: 'King Vacuum', speed: 110 },
   rat: { kind: 'bossRat', name: 'The Rat King', speed: 130 },
   bee: { kind: 'bossBee', name: 'The Queen Bee', speed: 125 },
+  dog: { kind: 'bossDog', name: 'The Big Bulldog', speed: 90 },
 };
+
+// the Bulldog's bark: a cone in front of it
+export const BARK = { r: 380, half: 0.42 };
 
 const TEXTURES = {
   vacuum: ['boss_vacuum', 'boss_vacuum_angry'],
   rat: ['boss_rat', 'boss_rat_jump'],
   bee: ['boss_bee', 'boss_bee_angry'],
+  dog: ['boss_dog', 'boss_dog_bark'],
 };
 
 // Bosses can't be squashed. Each runs a loop: roam -> telegraph (clearly shown) -> attack -> roam.
 //  King Vacuum: red face + aim line, then a straight charge. Every 3rd round it spits dust bunnies.
 //  Rat King:   red target circle on your wet line, then a leap with a shockwave. Every 3rd round it calls mice.
 //  Queen Bee:  hovers, shows three aim lines fanned at you, then fires three stingers. Every 3rd round she calls bees.
+//  Bulldog:    plods after you, growls while a red cone aims at you, then BARKS: your wet line inside the cone is hit.
+//              Every 3rd round it howls for puppies.
 export class Boss extends FieldVillain {
   constructor(scene, field, type, x, y, speedMul) {
     const info = BOSS_INFO[type];
@@ -35,6 +42,9 @@ export class Boss extends FieldVillain {
     this.airborne = false;
     this.lift = 0;
     this.fx = scene.add.graphics().setDepth(19);
+    // telegraphs (cones, target circles) stay on the wall
+    this.fxMask = scene.make.graphics({ add: false }).fillStyle(0xffffff).fillRect(FIELD_X, FIELD_Y, FIELD_W, FIELD_H);
+    this.fx.setMask(this.fxMask.createGeometryMask());
     this.sprite.setDepth(22);
     [this.texIdle, this.texAct] = TEXTURES[type];
     if (!scene.textures.exists(this.texIdle)) this.texIdle = this.frames[0];
@@ -53,6 +63,7 @@ export class Boss extends FieldVillain {
     this.phaseT -= dt * (this.phase === 'roam' ? this.rage : 1);
     if (this.type === 'vacuum') this.updateVacuum(dt);
     else if (this.type === 'bee') this.updateBee(dt);
+    else if (this.type === 'dog') this.updateDog(dt);
     else this.updateRat(dt);
     this.drawFx();
   }
@@ -184,6 +195,43 @@ export class Boss extends FieldVillain {
     }
   }
 
+  // ------------------------------------------------------------ Big Bulldog
+  updateDog(dt) {
+    const p = this.scene.player;
+    switch (this.phase) {
+      case 'roam':
+        // mostly wanders, slowly drifting your way
+        this.angle += Math.sin(this.t * 0.7 + this.turnPhase) * 0.9 * dt;
+        this.steerTo(p.px, p.py, 0.35, dt);
+        this.move(dt, this.roamSpeed);
+        if (this.phaseT <= 0) {
+          this.cycle++;
+          if (this.cycle % 3 === 0) this.setPhase('howl', 1.1);
+          else this.setPhase('growl', 1.35);
+        }
+        break;
+      case 'growl':
+        // aims at you, then holds still for the last moment so you can get out of the cone
+        if (this.phaseT > 0.5) this.aim = Math.atan2(p.py - this.y, p.px - this.x);
+        this.sprite.setPosition(this.x + (Math.random() - 0.5) * 7, this.y + (Math.random() - 0.5) * 3);
+        if (this.phaseT <= 0) this.setPhase('bark', 0.55);
+        break;
+      case 'bark':
+        this.animate(dt);
+        if (this.phaseT <= 0) this.setPhase('roam', 3.2 + Math.random() * 1.3);
+        break;
+      case 'howl':
+        if (this.phaseT <= 0.5 && !this.summoned) {
+          this.summoned = true;
+          const minions = this.scene.villains.filter((v) => v.alive && v.minion && v.kind === 'puppy').length;
+          for (let i = 0; i < Math.min(2, 4 - minions); i++) this.scene.spawnMinion('puppy', this.x, this.y, 12);
+        }
+        this.animate(dt);
+        if (this.phaseT <= 0) { this.summoned = false; this.setPhase('roam', 3.5 + Math.random() * 1.5); }
+        break;
+    }
+  }
+
   pickLanding() {
     const p = this.scene.player;
     const f = this.field;
@@ -234,6 +282,17 @@ export class Boss extends FieldVillain {
     const sp = this.sprite;
     if (p === 'warn') { audio.play('bossWarn', 0); sp.setTexture(this.texAct); }
     if (p === 'aim') { audio.play('bossWarn', 1); sp.setTexture(this.texAct); }
+    if (p === 'growl') { audio.play('growl'); }
+    if (p === 'bark') {
+      sp.setTexture(this.texAct);
+      this.scene.tweens.add({ targets: sp, scale: this.baseScale * 1.15, duration: 90, yoyo: true });
+      this.scene.bossCone(this.x, this.y, this.aim, BARK.r, BARK.half);
+    }
+    if (p === 'howl') {
+      sp.setTexture(this.texAct);
+      audio.play('howl');
+      this.scene.tweens.add({ targets: sp, scaleY: this.baseScale * 1.1, duration: 300, yoyo: true });
+    }
     if (p === 'charge') { audio.play('bossCharge'); this.scene.cameras.main.shake(200, 0.004); }
     if (p === 'spit') { sp.setTexture(this.texAct); this.scene.tweens.add({ targets: sp, scale: this.baseScale * 1.2, duration: 200, yoyo: true }); }
     if (p === 'roam') sp.setTexture(this.texIdle);
@@ -254,11 +313,15 @@ export class Boss extends FieldVillain {
 
   animate(dt) {
     const sp = this.sprite;
-    if (this.phase === 'warn' || this.phase === 'crouch' || this.phase === 'aim') return; // shaking is handled in the phase
+    if (this.phase === 'warn' || this.phase === 'crouch' || this.phase === 'aim' || this.phase === 'growl') return; // shaking is handled in the phase
     sp.setPosition(this.x, this.y - this.lift);
     if (this.type === 'vacuum') {
       sp.rotation = Math.sin(this.t * 2.5) * 0.06;
       sp.y += Math.sin(this.t * 5) * 3;
+    } else if (this.type === 'dog') {
+      // heavy waddle
+      sp.rotation = Math.sin(this.t * 6) * 0.07;
+      if (this.phase === 'roam') sp.y -= Math.abs(Math.sin(this.t * 6)) * 5;
     } else if (this.type === 'bee') {
       // hovering: bobs up and down, leans into the flight direction
       sp.y += -10 + Math.sin(this.t * 4) * 9;
@@ -310,6 +373,28 @@ export class Boss extends FieldVillain {
         }
       }
     }
+    if ((this.phase === 'growl' || this.phase === 'bark') && this.aim !== undefined) {
+      const { r, half } = BARK;
+      const a = this.aim;
+      if (this.phase === 'growl') {
+        const k = 1 - this.phaseT / this.phaseDur;
+        const locked = this.phaseT <= 0.5;
+        const blink = 0.5 + 0.5 * Math.sin(t * (locked ? 40 : 20));
+        g.fillStyle(0xff3b3b, 0.1 + 0.18 * k);
+        g.slice(this.x, this.y, r, a - half, a + half, false).fillPath();
+        g.lineStyle(5, 0xff3b3b, 0.45 + blink * 0.5);
+        g.slice(this.x, this.y, r, a - half, a + half, false).strokePath();
+      } else {
+        // sound waves rolling out through the cone
+        const k = 1 - this.phaseT / this.phaseDur;
+        for (let i = 0; i < 3; i++) {
+          const rr = r * Math.min(1, k * 1.6 - i * 0.2);
+          if (rr <= 20) continue;
+          g.lineStyle(10 - i * 2, 0xfff4e0, Math.max(0, 0.9 - k));
+          g.beginPath(); g.arc(this.x, this.y, rr, a - half, a + half, false); g.strokePath();
+        }
+      }
+    }
     if (this.type === 'rat' || this.type === 'bee') {
       // shadow on the wall
       const s = 1 - Math.min(0.5, this.lift / 400);
@@ -317,5 +402,5 @@ export class Boss extends FieldVillain {
     }
   }
 
-  destroy() { this.fx.destroy(); super.destroy(); }
+  destroy() { this.fx.destroy(); this.fxMask.destroy(); super.destroy(); }
 }

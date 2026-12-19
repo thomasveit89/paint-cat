@@ -105,3 +105,27 @@ same thick dark outlines and cartoon style as art/raw/mouse.png, bee1.png and bo
     her stinger pointing at the viewer, wings blurred – she is about to fire. Same size and position.
 60. stinger.png – a single small bee stinger dart flying to the RIGHT: dark sharp tip, a little yellow-black striped end, two short
     speed lines behind it. Horizontal, centered.
+
+## Batch 12 – walls 31–40 (paintings: 16:9, full bleed, NO frame, NO text, same style as paint1–30)
+Look at a few of art/raw/paint21.png … paint30.png first and match their style, colours and level of detail.
+61. paint31.png – pyramids at sunset: golden desert, a palm-lined Nile, a cat dressed as a pharaoh on a camel. (wall 31)
+62. paint32.png – mushroom forest at night: giant glowing mushrooms, fireflies, a cat carrying a little lantern. (wall 32)
+63. paint33.png – Greek island: white houses with blue domes on a cliff, deep blue sea, a cat napping on sunny steps. (wall 33)
+64. paint34.png – steam train crossing a stone viaduct between green mountains, puffs of steam, a cat conductor waving. (wall 34)
+65. paint35.png – savanna safari: acacia trees, giraffes, elephants, a big orange sun, a cat in a safari jeep with binoculars. (wall 35)
+66. paint36.png – cozy library: tall bookshelves, a crackling fireplace, a reading lamp, a cat curled up with a book. (wall 36)
+67. paint37.png – wild west town: saloon, cacti, tumbleweed, a cat sheriff with a star badge and a cowboy hat. (wall 37)
+68. paint38.png – rainy day market: colourful stalls, puddles reflecting lights, a cat with a yellow umbrella and rain boots. (wall 38)
+69. paint39.png – moon picnic: grey craters, the Earth in a starry sky, a cat astronaut having a picnic next to a little rocket. (wall 39)
+70. paint40.png – BONE PALACE, the Bulldog's boss wall: a grand royal dog palace with bone-shaped pillars, a bone fountain,
+    red banners with paw prints, food bowls of gold, dramatic warm light. No dog in it (the boss is a sprite) and no cat.
+
+## Batch 13 – dog villain + Bulldog boss (sprites: pure white background, no shadow, no ground, no text, centered with margin,
+1:1, same thick dark outlines and cartoon style as art/raw/mouse.png, frog_sit.png and boss_rat.png – use them as style references)
+71. dog_run1.png – a scruffy grumpy little terrier dog, brown and white, side view facing RIGHT, running with legs stretched wide,
+    tongue out, ears flapping, eager mean grin (it chases cats).
+72. dog_run2.png – the SAME dog (image_edit from dog_run1.png), legs gathered under its body. Same scale, same facing (RIGHT).
+73. boss_dog.png – THE BIG BULLDOG: a huge chubby bulldog, front view, standing on four legs, spiked collar with a golden bone tag,
+    drooling underbite, grumpy tough face. Same style as the other bosses but clearly a dog.
+74. boss_dog_bark.png – the SAME Bulldog (image_edit from boss_dog.png) barking furiously: mouth wide open, ears flung back,
+    body leaning forward, a little spit flying. Same size and position.

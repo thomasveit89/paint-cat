@@ -165,6 +165,18 @@ class Audio {
       case 'buzz':
         this.tone({ type: 'sawtooth', f: 180, f2: 220, dur: 0.8, vol: 0.12, vibrato: 30, filter: { type: 'bandpass', f: 900, q: 2 } });
         break;
+      case 'growl':
+        this.tone({ type: 'sawtooth', f: 70, f2: 90, dur: 1.1, vol: 0.2, vibrato: 12, attack: 0.1, filter: { type: 'lowpass', f: 500, q: 4 } });
+        break;
+      case 'bark':
+        for (let i = 0; i < 2; i++) {
+          this.tone({ type: 'square', f: 420, f2: 160, t: i * 0.16, dur: 0.12, vol: 0.2, filter: { type: 'lowpass', f: 1600, q: 3 } });
+          this.noiseBurst({ t: i * 0.16, dur: 0.1, vol: 0.25, f: 1800, f2: 400, type: 'bandpass' });
+        }
+        break;
+      case 'howl':
+        this.tone({ type: 'triangle', f: 380, f2: 640, dur: 0.9, vol: 0.18, vibrato: 14, attack: 0.15, filter: { f: 2000 } });
+        break;
       case 'squeak':
         for (let i = 0; i < 3; i++) this.tone({ type: 'square', f: 1500 + i * 200, f2: 2300 + i * 200, t: i * 0.1, dur: 0.08, vol: 0.08, filter: { f: 3500 } });
         break;
