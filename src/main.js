@@ -6,6 +6,7 @@ import { Boot } from './scenes/Boot.js';
 import { Title } from './scenes/Title.js';
 import { Game } from './scenes/Game.js';
 import { LevelSelect } from './scenes/LevelSelect.js';
+import { keepGameOnScreen } from './viewport.js';
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -17,6 +18,7 @@ const game = new Phaser.Game({
   scene: [Boot, Title, LevelSelect, Game],
 });
 window.__game = game; // handy for debugging
+keepGameOnScreen(game);
 
 // Turned a phone/tablet to portrait mid-game? Pause, so nothing happens behind the "rotate" screen.
 const portrait = window.matchMedia('(pointer: coarse) and (orientation: portrait)');

@@ -48,3 +48,7 @@ features, controls and the project layout; this file covers how we work on it.
 - URL flags: `?touch` (phone layout), `?touch&ios` (iPhone install popup). `CATNIP` on level select unlocks all walls.
 - Testing writes `paintcat.*` keys to localStorage: remove them afterwards, and close tabs / stop servers you started.
 - Phones play in landscape; check the 1920×1080 layout still fits (level select is a 6 × 5 grid).
+- Mobile scaling: `#game` (index.html) is a fixed box inside the safe-area insets and Phaser FITs into it;
+  `src/viewport.js` blocks page zoom (iOS ignores `user-scalable=no`), undoes zoom, and re-measures after rotation.
+  All controls are drawn in the canvas, so no DOM element may rely on native taps/double taps.
+  Simulate a phone by shrinking `#game` (set its `right`/`bottom`) — Chrome's window can't be resized when maximized.
